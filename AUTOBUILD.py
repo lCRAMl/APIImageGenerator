@@ -300,6 +300,9 @@ def build_pyinstaller(exe_name):
 # =========================
 
 def main():
+    # Alle Pfade oben, git und PyInstaller arbeiten relativ zum Projektordner. Der Bau darf
+    # deshalb nicht davon abhaengen, aus welchem Ordner er gestartet wird.
+    os.chdir(Path(__file__).resolve().parent)
     print("🔧 Build started...")
 
     version = get_git_version()
