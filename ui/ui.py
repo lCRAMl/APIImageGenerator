@@ -5,17 +5,18 @@
 # sammelt die Eingaben, startet den GenerationWorker und zeigt das Ergebnis.
 
 import os
+import subprocess
 import winreg
 from typing import Any
 
 # Direkt aus load_ui: PyQt6.uic reicht loadUi nur intern weiter, was
 # Pylance als "nicht exportiert" anmahnt.
 from PyQt6.uic.load_ui import loadUi
-from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtGui import QColor, QIcon, QPalette, QPixmap
+from PyQt6.QtCore import QPoint, Qt, QTimer
+from PyQt6.QtGui import QAction, QColor, QIcon, QPalette, QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QFrame,
-    QHBoxLayout, QLabel, QLineEdit, QSpinBox, QStyleFactory, QWidget,
+    QHBoxLayout, QLabel, QLineEdit, QMenu, QSpinBox, QStyleFactory, QWidget,
 )
 from qt_controls_pyrs import StatusBar, flash_taskbar
 from qt_splash import SplashConfig
@@ -235,11 +236,14 @@ class MainWindow(QWidget):
         self.generate_btn.setBusyText(CANCEL_TEXT)
 
         # ---------- Bildvorschau ----------
-        # Ein Klick öffnet das zuletzt erzeugte Bild im Standardprogramm.
+        # Ein Klick öffnet das zuletzt erzeugte Bild im Standardprogramm, ein
+        # Rechtsklick zeigt ein Menü (Bild im Explorer anzeigen).
         # Während der Generierung pulsieren darüber die Gemini-Sterne.
         self.image_preview.setText("🗋")
         self.image_preview.setBusyIcon(QPixmap(str(resource_path("assets/gemini_symbol.png"))))
         self.image_preview.clicked.connect(self._on_image_clicked)
+        self.image_preview.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.image_preview.customContextMenuRequested.connect(self._on_image_context_menu)
 
         # ---------- Statuszeile ----------
         # Statusanzeige schwebt über dem Platzhalter status_slot und klappt bei
@@ -660,14 +664,44 @@ class MainWindow(QWidget):
     # Sonstiges
     # ------------------------------------------------------------------
 
+    def _last_image_exists(self) -> bool:
+        """Gibt es ein zuletzt erzeugtes Bild, und liegt es noch auf der Platte?"""
+        return bool(self.last_image_path) and os.path.exists(self.last_image_path)
+
     def _on_image_clicked(self) -> None:
         """Öffnet das zuletzt erzeugte Bild im Standardprogramm von Windows."""
-        if not self.last_image_path or not os.path.exists(self.last_image_path):
+        if not self._last_image_exists():
             return
         try:
             os.startfile(self.last_image_path)
         except OSError as exc:
             self.status.setText(f"Bild konnte nicht geöffnet werden: {exc}")
+
+    def _build_image_menu(self) -> tuple[QMenu, QAction]:
+        """Das Rechtsklick-Menü der Bildvorschau.
+
+        Ohne Bild (noch keins erzeugt oder inzwischen gelöscht) ist der
+        Eintrag ausgegraut.
+        """
+        menu = QMenu(self)
+        show_in_explorer_action = menu.addAction("Bild im Explorer anzeigen")
+        show_in_explorer_action.setEnabled(self._last_image_exists())
+        return menu, show_in_explorer_action
+
+    def _on_image_context_menu(self, position: QPoint) -> None:
+        menu, show_in_explorer_action = self._build_image_menu()
+        chosen = menu.exec(self.image_preview.mapToGlobal(position))
+        if chosen is show_in_explorer_action:
+            self._show_last_image_in_explorer()
+
+    def _show_last_image_in_explorer(self) -> None:
+        """Öffnet ein neues Explorer-Fenster im Ordner des Bildes, das Bild markiert."""
+        if not self._last_image_exists():
+            return
+        try:
+            show_in_explorer(self.last_image_path)
+        except OSError as exc:
+            self.status.setText(f"Explorer konnte nicht geöffnet werden: {exc}")
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -688,3 +722,26 @@ def _decimals_for_step(step: float) -> int:
     if step >= 0.01:
         return 2
     return 3
+
+
+def explorer_select_command(path: str) -> str:
+    """Befehlszeile, die den Explorer im Ordner der Datei öffnet und sie markiert.
+
+    explorer.exe erwartet "/select," und den Pfad direkt dahinter, den Pfad in
+    Anführungszeichen (Ordnernamen mit Leerzeichen) und mit Backslashes.
+    """
+    return f'explorer /select,"{os.path.normpath(path)}"'
+
+
+def show_in_explorer(path: str) -> None:
+    """Öffnet ein neues Explorer-Fenster mit der Datei markiert.
+
+    Als fertige Befehlszeile übergeben, nicht als Liste: Python würde sonst
+    "/select,Pfad" als Ganzes in Anführungszeichen setzen, und der Explorer
+    erkennt den Pfad dann nicht. explorer.exe meldet auch bei Erfolg den
+    Rückgabewert 1 — deshalb wird nicht darauf gewartet.
+
+    Raises:
+        OSError: wenn explorer.exe nicht gestartet werden kann.
+    """
+    subprocess.Popen(explorer_select_command(path))

@@ -179,3 +179,87 @@ def test_file_dialog_starts_in_archive_then_in_last_used_folder(window, monkeypa
     assert start_dirs == [str(window.archive_dir), str(other_folder)]
     # Abbrechen ändert nichts; alle sechs Miniaturen teilen sich den Ordner.
     assert {card.start_dir() for card in window.reference_cards} == {str(other_folder)}
+
+
+# ----------------------------------------------------------------------
+# Rechtsklick auf die Bildvorschau: "Bild im Explorer anzeigen"
+# ----------------------------------------------------------------------
+
+def test_explorer_command_quotes_path_with_spaces():
+    from ui.ui import explorer_select_command
+
+    command = explorer_select_command("Z:/Instagram/Ava Addams/ai/2026-12-07_10-00-00.png")
+    assert command == r'explorer /select,"Z:\Instagram\Ava Addams\ai\2026-12-07_10-00-00.png"'
+
+
+def test_image_menu_is_disabled_without_image(window, tmp_path):
+    menu, action = window._build_image_menu()
+    assert action.text() == "Bild im Explorer anzeigen"
+    assert not action.isEnabled()
+
+    window.last_image_path = str(tmp_path / "geloescht.png")   # Datei gibt es nicht (mehr)
+    menu, action = window._build_image_menu()
+    assert not action.isEnabled()
+
+
+def test_image_menu_opens_explorer_with_image_selected(window, monkeypatch, tmp_path):
+    import ui.ui
+
+    picture = tmp_path / "mit Leerzeichen" / "bild.png"
+    picture.parent.mkdir()
+    picture.write_bytes(b"")
+    window.last_image_path = str(picture)
+
+    menu, action = window._build_image_menu()
+    assert action.isEnabled()
+
+    started = []
+    monkeypatch.setattr(ui.ui.subprocess, "Popen", lambda command: started.append(command))
+    window._show_last_image_in_explorer()
+    assert started == [f'explorer /select,"{picture}"']
+
+
+def test_explorer_failure_is_reported(window, monkeypatch, tmp_path):
+    import ui.ui
+
+    picture = tmp_path / "bild.png"
+    picture.write_bytes(b"")
+    window.last_image_path = str(picture)
+
+    def fail(command):
+        raise OSError("explorer.exe fehlt")
+
+    monkeypatch.setattr(ui.ui.subprocess, "Popen", fail)
+    window._show_last_image_in_explorer()
+    assert window.status.text() == "Explorer konnte nicht geöffnet werden: explorer.exe fehlt"
+
+
+def test_right_click_shows_menu_and_opens_explorer(window, qtbot, monkeypatch, tmp_path):
+    """Rechtsklick -> Menü an der Mausposition -> Auswahl -> Explorer; das Bild öffnet sich nicht."""
+    import ui.ui
+    from PyQt6.QtCore import QPoint
+    from PyQt6.QtGui import QContextMenuEvent
+    from PyQt6.QtWidgets import QApplication, QMenu
+
+    picture = tmp_path / "bild.png"
+    picture.write_bytes(b"")
+    window.last_image_path = str(picture)
+
+    shown_at = []
+
+    def choose_first_entry(menu, position):
+        # Statt auf einen Klick zu warten (exec blockiert), den Eintrag wählen.
+        shown_at.append(position)
+        return menu.actions()[0]
+
+    monkeypatch.setattr(QMenu, "exec", choose_first_entry)
+    started = []
+    monkeypatch.setattr(ui.ui.subprocess, "Popen", lambda command: started.append(command))
+
+    preview = window.image_preview
+    with qtbot.assertNotEmitted(preview.clicked):
+        event = QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(40, 50))
+        QApplication.sendEvent(preview, event)
+
+    assert shown_at == [preview.mapToGlobal(QPoint(40, 50))]
+    assert started == [f'explorer /select,"{picture}"']
