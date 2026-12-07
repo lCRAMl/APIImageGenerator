@@ -1,7 +1,8 @@
 # AUTOBUILD.py
 #
 # Baut die EXE mit PyInstaller: schreibt build_version.py (Version aus git),
-# bündelt Assets und die C2PA-DLL und legt eine Startmenü-Verknüpfung an.
+# bündelt Assets und die C2PA-DLL, kopiert die config.ini aus dem
+# Projektordner neben die EXE und legt eine Startmenü-Verknüpfung an.
 # Aufruf: python AUTOBUILD.py
 
 import subprocess
@@ -13,6 +14,7 @@ import time
 from pathlib import Path
 
 from core.build_info import APP_NAME
+from core.paths import CONFIG_FILE_NAME
 from ui.splash import BUNDLED_VIDEO_DIR, SPLASH_TRACKING_NAME, SPLASH_VIDEO_DIR, SPLASH_VIDEO_NAME
 
 # =========================
@@ -31,6 +33,15 @@ ASSET_PATHS = {
 SPLASH_FILES = [
     SPLASH_VIDEO_DIR / SPLASH_VIDEO_NAME,
     SPLASH_VIDEO_DIR / SPLASH_TRACKING_NAME,
+]
+
+# qt_controls_pyrs lädt diese Module erst beim ersten Zugriff (über importlib,
+# siehe _LAZY in dessen __init__.py). PyInstaller sieht solche Importe nicht;
+# ohne diese Angabe fehlt z.B. ReferenceThumb in der EXE, und sie bricht
+# beim Start ab. tests/test_autobuild.py prüft, dass die Liste vollständig ist.
+HIDDEN_IMPORTS = [
+    "qt_controls_pyrs.imgbb",
+    "qt_controls_pyrs.referencethumb",
 ]
 
 VERSION_FILE = "build_version.py"
@@ -286,6 +297,12 @@ def build_pyinstaller(exe_name):
     else:
         print("⚠ c2pa_c.dll nicht gefunden - Build wird ohne C2PA-Unterstuetzung erstellt")
 
+    # =========================
+    # NACHGELADENE MODULE (von PyInstaller nicht erkannt)
+    # =========================
+    for module in HIDDEN_IMPORTS:
+        cmd.append(f"--hidden-import={module}")
+
     cmd.append("APIImageGenerator.py")
 
     print("\n🚀 Running build:\n")
@@ -293,6 +310,32 @@ def build_pyinstaller(exe_name):
     print("\n")
 
     subprocess.run(cmd, check=True)
+
+
+# =========================
+# CONFIG.INI NEBEN DIE EXE
+# =========================
+
+def copy_config(output_dir):
+    """Kopiert die config.ini aus dem Projektordner in den Ausgabeordner.
+
+    Die EXE liest die config.ini neben sich (core/paths.py). Eine dort schon
+    vorhandene wird überschrieben: maßgeblich ist die im Projektordner.
+    Fehlt sie, legt die EXE beim ersten Start eine mit Standardwerten an.
+    """
+    source = Path(CONFIG_FILE_NAME)
+    target = Path(output_dir) / CONFIG_FILE_NAME
+
+    if not source.exists():
+        print(f"⚠ {source.resolve()} fehlt - die EXE legt beim ersten Start eine neue an.")
+        return
+
+    replaced = target.exists()
+    shutil.copy2(source, target)
+    if replaced:
+        print(f"📄 {CONFIG_FILE_NAME} nach {target.resolve()} kopiert (vorhandene ersetzt)")
+    else:
+        print(f"📄 {CONFIG_FILE_NAME} nach {target.resolve()} kopiert")
 
 
 # =========================
@@ -322,6 +365,7 @@ def main():
     exe_name = f"{safe_app}_{safe_version}"
 
     build_pyinstaller(exe_name)
+    copy_config(OUTPUT_DIR)
 
     exe_file = f"{exe_name}.exe"
     exe_path = os.path.abspath(os.path.join(OUTPUT_DIR, exe_file))

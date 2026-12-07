@@ -59,9 +59,12 @@ gefunden, braucht also die editierbare Installation. Welches Video, steht in
 
 ## Konfiguration (`config.ini`)
 
-Wird beim ersten Start im Projektordner angelegt (die EXE in `output/` liest
-dieselbe Datei). Sie enthält die API-Keys im Klartext und ist deshalb nicht im
-Repository.
+Beim Start aus dem Quellcode liegt sie im Projektordner, bei der EXE neben der
+EXE. So läuft die EXE in jedem Ordner, in den man sie kopiert. `AUTOBUILD.py`
+kopiert beim Bauen die `config.ini` aus dem Projektordner nach `output/` und
+ersetzt die dort vorhandene. Fehlt sie, legt das Programm beim ersten Start
+eine mit Standardwerten an. Sie enthält die API-Keys im Klartext und ist
+deshalb nicht im Repository.
 
 | Abschnitt    | Schlüssel                                              | Bedeutung                                            |
 |--------------|--------------------------------------------------------|------------------------------------------------------|
@@ -125,9 +128,10 @@ Die GUI-Tests laufen ohne sichtbares Fenster (Qt-Plattform `offscreen`).
 python AUTOBUILD.py
 ```
 
-Erzeugt `output/APIImageGenerator_<git-version>.exe` und eine
-Startmenü-Verknüpfung. Die Version kommt aus `git describe --tags`. Das
-Splash-Video wird aus dem SplashScreenPython-Projekt in die EXE gepackt.
+Erzeugt `output/APIImageGenerator_<git-version>.exe`, kopiert die `config.ini`
+aus dem Projektordner daneben und legt eine Startmenü-Verknüpfung an. Die
+Version kommt aus `git describe --tags`. Das Splash-Video wird aus dem
+SplashScreenPython-Projekt in die EXE gepackt.
 
 ## Ein neues Modell hinzufügen
 

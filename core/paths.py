@@ -31,10 +31,11 @@ def resource_path(relative_path: str) -> Path:
 def config_file_path() -> Path:
     """Pfad zur config.ini.
 
-    Im Quellcode liegt sie im Projektordner. Die EXE liegt in output/ und
-    liest dieselbe config.ini eine Ebene darüber, also ebenfalls im
-    Projektordner.
+    Im Quellcode liegt sie im Projektordner. Die EXE liest die config.ini
+    neben sich — so läuft sie in jedem Ordner, in den man sie kopiert.
+    AUTOBUILD.py legt beim Bauen eine Kopie der config.ini aus dem
+    Projektordner neben die EXE.
     """
     if is_frozen():
-        return Path(sys.executable).resolve().parent.parent / CONFIG_FILE_NAME
+        return Path(sys.executable).resolve().parent / CONFIG_FILE_NAME
     return PROJECT_DIR / CONFIG_FILE_NAME
