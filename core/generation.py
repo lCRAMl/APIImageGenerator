@@ -158,8 +158,14 @@ def wait_for_image_url(api: KieAPI, task_id: str, report_status: StatusCallback)
 
 
 def file_extension_for(param_values: dict[str, Any]) -> str:
-    """Dateiendung laut gewähltem output_format; ohne Angabe "png"."""
+    """Dateiendung laut gewähltem output_format; ohne Angabe "png".
+
+    Bei "auto" wählt die API das Format selbst. Die Datei wird dann vorläufig
+    als .png angelegt; fix_file_extension() benennt sie nach dem Inhalt um.
+    """
     extension = param_values.get("output_format") or "png"
+    if extension == "auto":
+        return "png"
     if extension == "jpeg":
         return "jpg"
     return extension

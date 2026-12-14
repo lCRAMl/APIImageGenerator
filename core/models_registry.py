@@ -64,6 +64,32 @@ SEED_MAX = 2_147_483_647
 
 MODELS: list[ModelSpec] = [
 
+    # ----- Google - Nano Banana 3 -----
+    # Weggelassen: video_url (Referenzvideo) und mask_url (Maske), beide
+    # bräuchten eigene URLs. background "transparent" geht nur mit png oder
+    # webp. Bei output_format "auto" entscheidet die API das Format; die Datei
+    # bekommt ihre Endung dann nach dem Inhalt (generation.fix_file_extension).
+    ModelSpec(
+        display_name="Google - Nano Banana 3",
+        api_model="nano-banana-3",
+        images_field="image_input",
+        images_is_list=True,
+        max_images=14,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["1:1", "2:3", "3:2", "1:4", "4:1",
+                               "3:4", "4:3", "4:5", "5:4",
+                               "1:8", "8:1", "9:16", "16:9", "21:9", "auto"],
+                      default="3:4"),
+            ParamSpec("resolution", "Resolution", "enum",
+                      options=["1K", "2K", "4K", "8K"], default="2K"),
+            ParamSpec("background", "Background", "enum",
+                      options=["auto", "transparent", "opaque"], default="auto"),
+            ParamSpec("output_format", "Output Format", "enum",
+                      options=["png", "jpeg", "webp", "auto"], default="png"),
+        ],
+    ),
+
     # ----- Google - Nano Banana 2.1 -----
     ModelSpec(
         display_name="Google - Nano Banana 2.1",

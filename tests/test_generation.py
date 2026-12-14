@@ -198,3 +198,13 @@ def test_generate_image_removes_c2pa_from_webp(tmp_path, no_waiting, monkeypatch
     assert image_path.suffix == ".webp"
     assert "C2PA-Daten gefunden und entfernt." in messages
     assert image_path.read_bytes() == (fixtures / "plain.webp").read_bytes()
+
+
+def test_output_format_auto_gets_extension_from_content(tmp_path, no_waiting, fake_download):
+    """Bei "auto" wählt die API das Format; die Endung richtet sich nach dem Inhalt."""
+    assert file_extension_for({"output_format": "auto"}) == "png"
+
+    fake_download["bytes"] = JPEG_BYTES
+    api = FakeApi([{"state": "success", "resultUrls": ["https://out/1"]}])
+    image_path, _ = run_generation(api, tmp_path, {"output_format": "auto"})
+    assert image_path.suffix == ".jpg"

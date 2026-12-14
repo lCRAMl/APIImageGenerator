@@ -42,3 +42,18 @@ def test_seedream_5_5_payload():
         "background": "auto",
         "nsfw_checker": False,
     }
+
+
+def test_nano_banana_3_payload():
+    spec = get_model_by_display_name("Google - Nano Banana 3")
+    assert spec.api_model == "nano-banana-3"
+    assert spec.max_images == 14
+    payload = build_input_payload(spec, "a cat", ["https://example.com/a.png"], default_values(spec))
+    assert payload == {
+        "prompt": "a cat",
+        "image_input": ["https://example.com/a.png"],
+        "aspect_ratio": "3:4",
+        "resolution": "2K",
+        "background": "auto",
+        "output_format": "png",
+    }
