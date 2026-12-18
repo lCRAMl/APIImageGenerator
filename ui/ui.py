@@ -13,12 +13,12 @@ from typing import Any
 # Pylance als "nicht exportiert" anmahnt.
 from PyQt6.uic.load_ui import loadUi
 from PyQt6.QtCore import QPoint, Qt, QTimer
-from PyQt6.QtGui import QAction, QColor, QIcon, QPalette, QPixmap
+from PyQt6.QtGui import QAction, QActionGroup, QColor, QIcon, QPalette, QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QFrame,
     QHBoxLayout, QLabel, QLineEdit, QMenu, QSpinBox, QStyleFactory, QWidget,
 )
-from qt_controls_pyrs import StatusBar, flash_taskbar
+from qt_controls_pyrs import ImgBBClient, ImgDBClient, StatusBar, flash_taskbar
 from qt_splash import SplashConfig
 
 from core.build_info import BuildInfo
@@ -195,7 +195,7 @@ class MainWindow(QWidget):
         # die letzte mit dem rechten Rand des Generate-Knopfes; dazwischen
         # gleich große Abstände.
         self.reference_cards: list[ReferenceCard] = []
-        # ImgBB-URL je Miniatur; None, solange dort kein Bild hochgeladen ist
+        # Bild-URL je Miniatur; None, solange dort kein Bild hochgeladen ist
         self.reference_urls: list[str | None] = [None] * REFERENCE_SLOTS
 
         for index in range(REFERENCE_SLOTS):
@@ -203,21 +203,22 @@ class MainWindow(QWidget):
                 self.thumb_row.addStretch(1)
             # Der Dateidialog geht beim ersten Mal im Archivordner auf, danach
             # im Ordner des zuletzt gewählten Bildes (_on_reference_selected).
-            # Wohin und mit welchem Zeitlimit hochgeladen wird, steht in der
-            # config.ini.
-            card = ReferenceCard(
-                index,
-                self.imgbb_api_key,
-                start_dir=str(self.archive_dir),
-                upload_endpoint=config.imgbb_upload_url,
-                upload_timeout_s=config.upload_timeout_s,
-            )
+            card = ReferenceCard(index, self.imgbb_api_key, start_dir=str(self.archive_dir))
             card.cleared.connect(self._on_reference_cleared)
             card.image_selected.connect(self._on_reference_selected)
             card.uploaded.connect(self._on_reference_uploaded)
             card.upload_failed.connect(self._on_reference_upload_failed)
+            # Rechtsklick: Hoster wählen. Die Karte wird mitgegeben, damit das
+            # Menü an ihr aufgeht.
+            card.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            card.customContextMenuRequested.connect(
+                lambda position, card=card: self._on_reference_context_menu(card, position)
+            )
             self.reference_cards.append(card)
             self.thumb_row.addWidget(card)
+
+        # Wohin hochgeladen wird (ImgBB oder imgdb.io), steht in der config.ini.
+        self._apply_upload_host()
 
         # ---------- Schalter ----------
         self.remove_c2pa_checkbox.setChecked(config.remove_c2pa_data)
@@ -490,7 +491,8 @@ class MainWindow(QWidget):
         if not self.api.api_key:
             self._abort_generation("API-Key nicht gesetzt!")
             return
-        if not self.imgbb_api_key:
+        # Nur ImgBB braucht einen Key; imgdb.io lädt ohne.
+        if self.config.upload_host == AppConfig.UPLOAD_HOST_IMGBB and not self.imgbb_api_key:
             self._abort_generation("IMGBB API-Key nicht gesetzt!")
             return
 
@@ -644,6 +646,74 @@ class MainWindow(QWidget):
         # Zeitlimit, Dauer und technische Ausnahme. Die Statuszeile klappt
         # dafür auf; ein Klick darauf öffnet sie erneut.
         self.status.setText(f"Upload Referenzbild {index + 1} fehlgeschlagen: {error}")
+
+    # ------------------------------------------------------------------
+    # Hoster für die Referenzbilder (Rechtsklick auf eine Miniatur)
+    # ------------------------------------------------------------------
+
+    def _make_upload_client(self) -> ImgBBClient | ImgDBClient:
+        """Der Client für den Hoster aus der config.ini."""
+        if self.config.upload_host == AppConfig.UPLOAD_HOST_IMGDB:
+            return ImgDBClient(
+                ttl_s=self.config.imgdb_ttl_s,
+                timeout=self.config.upload_timeout_s,
+                upload_endpoint=self.config.imgdb_upload_url,
+            )
+        return ImgBBClient(
+            self.imgbb_api_key,
+            timeout=self.config.upload_timeout_s,
+            upload_endpoint=self.config.imgbb_upload_url,
+        )
+
+    def _apply_upload_host(self) -> None:
+        """Alle Miniaturen laden ab jetzt zum Hoster aus der config.ini hoch.
+
+        Schon hochgeladene Bilder behalten ihre URL.
+        """
+        client = self._make_upload_client()
+        for card in self.reference_cards:
+            card.setUploadClient(client)
+
+    def _upload_host_label(self, host: str) -> str:
+        if host == AppConfig.UPLOAD_HOST_IMGDB:
+            lifetime = ImgDBClient.TTL_CHOICES[self.config.imgdb_ttl_s]
+            return f"imgdb.io (Lebensdauer {lifetime})"
+        return "ImgBB"
+
+    def _build_reference_menu(self) -> tuple[QMenu, dict[QAction, str]]:
+        """Rechtsklick-Menü der Miniaturen: je Hoster ein Eintrag, der aktive abgehakt.
+
+        Returns:
+            Das Menü und zu jedem Eintrag der Hoster, den er wählt.
+        """
+        menu = QMenu(self)
+        group = QActionGroup(menu)          # nur einer kann abgehakt sein
+        host_actions: dict[QAction, str] = {}
+        for host in AppConfig.UPLOAD_HOSTS:
+            action = menu.addAction(f"Hochladen zu {self._upload_host_label(host)}")
+            action.setCheckable(True)
+            action.setChecked(host == self.config.upload_host)
+            group.addAction(action)
+            host_actions[action] = host
+        return menu, host_actions
+
+    def _on_reference_context_menu(self, card: ReferenceCard, position: QPoint) -> None:
+        menu, host_actions = self._build_reference_menu()
+        chosen = menu.exec(card.mapToGlobal(position))
+        if chosen in host_actions:
+            self._set_upload_host(host_actions[chosen])
+
+    def _set_upload_host(self, host: str) -> None:
+        """Hoster für alle Miniaturen wählen und in der config.ini merken."""
+        if host == self.config.upload_host:
+            return
+        self.config.upload_host = host
+        self._save_config()
+        self._apply_upload_host()
+        self.status.setText(
+            f"Referenzbilder werden ab jetzt zu {self._upload_host_label(host)} hochgeladen. "
+            "Schon hochgeladene Bilder bleiben, wo sie sind."
+        )
 
     # ------------------------------------------------------------------
     # Credits

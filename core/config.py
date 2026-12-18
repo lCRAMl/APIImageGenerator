@@ -36,9 +36,25 @@ class AppConfig:
     DEFAULT_MAX_RETRIES: int = 3
     DEFAULT_DOWNLOAD_ATTEMPTS: int = 3
     DEFAULT_DOWNLOAD_TIMEOUT_S: int = 60
-    # Zeitlimit beim Hochladen der Referenzbilder zu ImgBB, je Netzwerkschritt
+    # Zeitlimit beim Hochladen der Referenzbilder, je Netzwerkschritt
     # (Verbinden, Senden, Antwort abwarten). Bei großen Bildern erhöhen.
     DEFAULT_UPLOAD_TIMEOUT_S: int = 30
+
+    # Wohin die Referenzbilder hochgeladen werden. Umschalten per Rechtsklick
+    # auf eine Miniatur; die Wahl wird hier gespeichert.
+    UPLOAD_HOST_IMGBB: str = "imgbb"      # braucht imgbb_api_key
+    UPLOAD_HOST_IMGDB: str = "imgdb"      # imgdb.io: kein Key, dafür Lebensdauer
+    UPLOAD_HOSTS: tuple[str, ...] = (UPLOAD_HOST_IMGBB, UPLOAD_HOST_IMGDB)
+    DEFAULT_UPLOAD_HOST: str = UPLOAD_HOST_IMGBB
+
+    # Lebensdauer der Bilder bei imgdb.io in Sekunden. Nur diese Werte erlaubt
+    # (laut imgdb.io-Doku; 0 = läuft nie ab). Ein Bild, das abgelaufen ist,
+    # kann bei einer späteren Generierung nicht mehr als Referenz dienen.
+    IMGDB_TTL_CHOICES_S: tuple[int, ...] = (
+        3_600, 7_200, 18_000, 43_200, 86_400, 259_200,
+        604_800, 1_209_600, 2_592_000, 7_776_000, 0,
+    )
+    DEFAULT_IMGDB_TTL_S: int = 3_600       # 1 h
 
     # Text im Splash (ℹ-Knopf). Leere Schriftart = Standardschrift des Systems.
     # Farben als "#rrggbb" oder Qt-Farbname ("white", "black" ...).
@@ -55,6 +71,7 @@ class AppConfig:
     DEFAULT_CALLBACK_URL: str = "https://example.com/callback"
     # Hierhin laden die Referenzbild-Miniaturen ihre Bilder hoch.
     DEFAULT_IMGBB_UPLOAD_URL: str = "https://api.imgbb.com/1/upload"
+    DEFAULT_IMGDB_UPLOAD_URL: str = "https://imgdb.io/api/v1/upload"
 
     def __init__(self, config_path: Path | None = None) -> None:
         """Lädt die config.ini; ohne config_path die des Programms (siehe paths.py)."""
@@ -71,6 +88,7 @@ class AppConfig:
         self.credits_url:  str = self.DEFAULT_CREDITS_URL
         self.callback_url: str = self.DEFAULT_CALLBACK_URL
         self.imgbb_upload_url: str = self.DEFAULT_IMGBB_UPLOAD_URL
+        self.imgdb_upload_url: str = self.DEFAULT_IMGDB_UPLOAD_URL
 
         self.remove_c2pa_data: bool = self.DEFAULT_REMOVE_C2PA_DATA
         self.auto_retry: bool = self.DEFAULT_AUTO_RETRY
@@ -81,6 +99,8 @@ class AppConfig:
         self.download_timeout_s: int = self.DEFAULT_DOWNLOAD_TIMEOUT_S
 
         self.upload_timeout_s: int = self.DEFAULT_UPLOAD_TIMEOUT_S
+        self.upload_host: str = self.DEFAULT_UPLOAD_HOST
+        self.imgdb_ttl_s: int = self.DEFAULT_IMGDB_TTL_S
 
         self.splash_font_family: str = self.DEFAULT_SPLASH_FONT_FAMILY
         self.splash_font_size_pt: int = self.DEFAULT_SPLASH_FONT_SIZE_PT
@@ -137,6 +157,7 @@ class AppConfig:
                 "credits_url":      self.credits_url,
                 "callback_url":     self.callback_url,
                 "imgbb_upload_url": self.imgbb_upload_url,
+                "imgdb_upload_url": self.imgdb_upload_url,
             },
             self.SECTION_OPTIONS: {
                 "remove_c2pa_data": str(self.remove_c2pa_data),
@@ -150,6 +171,8 @@ class AppConfig:
             },
             self.SECTION_UPLOAD: {
                 "upload_timeout_s": str(self.upload_timeout_s),
+                "upload_host":      self.upload_host,
+                "imgdb_ttl_s":      str(self.imgdb_ttl_s),
             },
             self.SECTION_SPLASH: {
                 "font_family":   self.splash_font_family,
@@ -249,6 +272,9 @@ class AppConfig:
         self.imgbb_upload_url = self.config.get(
             self.SECTION_URLS, "imgbb_upload_url", fallback=self.DEFAULT_IMGBB_UPLOAD_URL
         ).strip() or self.DEFAULT_IMGBB_UPLOAD_URL
+        self.imgdb_upload_url = self.config.get(
+            self.SECTION_URLS, "imgdb_upload_url", fallback=self.DEFAULT_IMGDB_UPLOAD_URL
+        ).strip() or self.DEFAULT_IMGDB_UPLOAD_URL
 
     def _parse_options(self) -> None:
         self.remove_c2pa_data = self._get_bool(
@@ -277,6 +303,33 @@ class AppConfig:
         self.upload_timeout_s = self._get_positive_int(
             self.SECTION_UPLOAD, "upload_timeout_s", self.DEFAULT_UPLOAD_TIMEOUT_S
         )
+
+        host = self.config.get(
+            self.SECTION_UPLOAD, "upload_host", fallback=self.DEFAULT_UPLOAD_HOST
+        ).strip().lower()
+        if host not in self.UPLOAD_HOSTS:
+            logger.warning(
+                "upload_host '%s' ist ungültig (erlaubt: %s) – Default %s wird verwendet.",
+                host, ", ".join(self.UPLOAD_HOSTS), self.DEFAULT_UPLOAD_HOST,
+            )
+            host = self.DEFAULT_UPLOAD_HOST
+        self.upload_host = host
+
+        try:
+            ttl_s = self.config.getint(
+                self.SECTION_UPLOAD, "imgdb_ttl_s", fallback=self.DEFAULT_IMGDB_TTL_S
+            )
+        except ValueError:
+            ttl_s = -1
+        if ttl_s not in self.IMGDB_TTL_CHOICES_S:
+            logger.warning(
+                "imgdb_ttl_s '%s' ist ungültig (erlaubt: %s) – Default %d wird verwendet.",
+                self.config.get(self.SECTION_UPLOAD, "imgdb_ttl_s", fallback=""),
+                ", ".join(str(value) for value in self.IMGDB_TTL_CHOICES_S),
+                self.DEFAULT_IMGDB_TTL_S,
+            )
+            ttl_s = self.DEFAULT_IMGDB_TTL_S
+        self.imgdb_ttl_s = ttl_s
 
     def _parse_splash(self) -> None:
         self.splash_font_family = self.config.get(

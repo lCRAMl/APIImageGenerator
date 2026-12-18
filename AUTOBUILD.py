@@ -41,6 +41,7 @@ SPLASH_FILES = [
 # beim Start ab. tests/test_autobuild.py prüft, dass die Liste vollständig ist.
 HIDDEN_IMPORTS = [
     "qt_controls_pyrs.imgbb",
+    "qt_controls_pyrs.imgdb",
     "qt_controls_pyrs.referencethumb",
 ]
 

@@ -71,14 +71,23 @@ deshalb nicht im Repository.
 | `[Paths]`    | `archive_path`                                         | Archivordner; seine Unterordner stehen zur Auswahl   |
 | `[API]`      | `nanobanana_api_key`, `imgbb_api_key`                  | Keys für kie.ai und ImgBB                            |
 | `[URLs]`     | `generate_url`, `status_url`, `credits_url`, `callback_url` | Endpunkte der API                               |
-|              | `imgbb_upload_url`                                     | Wohin die Referenzbilder hochgeladen werden (ImgBB)  |
+|              | `imgbb_upload_url`, `imgdb_upload_url`                 | Upload-Adressen für die Referenzbilder (ImgBB, imgdb.io) |
 | `[Options]`  | `remove_c2pa_data`, `auto_retry`, `retry_delay_s`, `max_retries` | Schalter und Autoretry                     |
 | `[Download]` | `download_attempts`, `download_timeout_s`              | Versuche und Zeitlimit je Download                   |
 | `[Upload]`   | `upload_timeout_s`                                     | Zeitlimit je Netzwerkschritt beim Hochladen der Referenzbilder (Standard 30 s) |
+|              | `upload_host`                                          | `imgbb` oder `imgdb`; umschaltbar per Rechtsklick auf eine Miniatur |
+|              | `imgdb_ttl_s`                                          | Lebensdauer der Bilder bei imgdb.io in Sekunden (Standard 3600 = 1 h) |
 | `[Splash]`   | `font_family`, `font_size_pt`, `text_color`, `outline_color` | Schrift im Splash; leere Schriftart = Systemschrift, Farben als `#rrggbb` |
 
 Die Bilder landen in `<archive_path>/<gewählter Ordner>/ai/` als
 `JJJJ-MM-TT_hh-mm-ss.<endung>`, daneben der Prompt als `.txt`.
+
+Erlaubte Werte für `imgdb_ttl_s` (laut imgdb.io): 3600 (1 h), 7200 (2 h),
+18000 (5 h), 43200 (12 h), 86400 (24 h), 259200 (72 h), 604800 (7 Tage),
+1209600 (14 Tage), 2592000 (30 Tage), 7776000 (90 Tage), 0 (läuft nie ab).
+Ein anderer Wert wird durch 3600 ersetzt. Eine Miniatur behält ihre URL und
+nutzt sie bei jeder weiteren Generierung erneut — ist das Bild bei imgdb.io
+abgelaufen, das Referenzbild neu laden.
 
 ## Starten
 

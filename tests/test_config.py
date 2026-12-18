@@ -132,3 +132,27 @@ def test_complete_file_is_not_rewritten(tmp_path):
     AppConfig(path)
     assert path.read_bytes() == before
     assert path.stat().st_mtime_ns == stamp
+
+
+def test_upload_host_and_imgdb_lifetime(tmp_path):
+    path = tmp_path / "config.ini"
+    path.write_text("[Upload]\nupload_host = IMGDB\nimgdb_ttl_s = 604800\n", encoding="utf-8")
+    config = AppConfig(path)
+    assert config.upload_host == "imgdb"
+    assert config.imgdb_ttl_s == 604_800
+    assert config.imgdb_upload_url == "https://imgdb.io/api/v1/upload"
+
+
+def test_invalid_upload_host_and_lifetime_fall_back(tmp_path):
+    path = tmp_path / "config.ini"
+    path.write_text("[Upload]\nupload_host = dropbox\nimgdb_ttl_s = 60\n", encoding="utf-8")
+    config = AppConfig(path)
+    assert config.upload_host == "imgbb"
+    assert config.imgdb_ttl_s == 3_600
+
+
+def test_imgdb_lifetimes_match_the_library():
+    """Die erlaubten Werte stehen in config.py und in qt_controls_pyrs — sie müssen gleich sein."""
+    from qt_controls_pyrs import ImgDBClient
+
+    assert set(AppConfig.IMGDB_TTL_CHOICES_S) == set(ImgDBClient.TTL_CHOICES)

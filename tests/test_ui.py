@@ -1,5 +1,6 @@
 import pytest
 from PyQt6.QtWidgets import QCheckBox
+from qt_controls_pyrs import ImgBBClient, ImgDBClient
 
 from core.build_info import BuildInfo
 from core.config import AppConfig
@@ -140,8 +141,10 @@ def test_reference_cards_get_upload_settings_from_config(qtbot, tmp_path):
     main_window = MainWindow(AppConfig(path), BUILD_INFO)
     qtbot.addWidget(main_window)
     for card in main_window.reference_cards:
-        assert card._upload_endpoint == "https://example.org/upload"
-        assert card._upload_timeout_s == 120
+        client = card.upload_client()               # ohne upload_host: ImgBB
+        assert isinstance(client, ImgBBClient)
+        assert client.upload_endpoint == "https://example.org/upload"
+        assert client.timeout == 120
 
 
 def test_upload_error_is_shown_in_full(window):
@@ -157,7 +160,7 @@ def test_file_dialog_starts_in_archive_then_in_last_used_folder(window, monkeypa
     from ui.controls import ReferenceCard
 
     # Kein echter Upload zu ImgBB im Test
-    monkeypatch.setattr(ReferenceCard, "_upload_to_imgbb", lambda self, path: None)
+    monkeypatch.setattr(ReferenceCard, "_start_upload", lambda self, path: None)
 
     other_folder = tmp_path / "anderswo"
     other_folder.mkdir()
@@ -263,3 +266,74 @@ def test_right_click_shows_menu_and_opens_explorer(window, qtbot, monkeypatch, t
 
     assert shown_at == [preview.mapToGlobal(QPoint(40, 50))]
     assert started == [f'explorer /select,"{picture}"']
+
+
+# ----------------------------------------------------------------------
+# Hoster der Referenzbilder: ImgBB oder imgdb.io (Rechtsklick auf eine Miniatur)
+# ----------------------------------------------------------------------
+
+def make_window_with(qtbot, tmp_path, upload_section: str, imgbb_key: str = "key") -> MainWindow:
+    path = tmp_path / "config.ini"
+    path.write_text(
+        f"[Paths]\narchive_path = {tmp_path}\n"
+        f"[API]\nnanobanana_api_key = key\nimgbb_api_key = {imgbb_key}\n"
+        "[URLs]\ncredits_url = http://127.0.0.1:9/credit\n"
+        f"[Upload]\n{upload_section}",
+        encoding="utf-8",
+    )
+    main_window = MainWindow(AppConfig(path), BUILD_INFO)
+    qtbot.addWidget(main_window)
+    return main_window
+
+
+def test_imgdb_from_config_gives_all_cards_an_imgdb_client(qtbot, tmp_path):
+    main_window = make_window_with(qtbot, tmp_path, "upload_host = imgdb\nimgdb_ttl_s = 86400\n")
+    clients = {id(card.upload_client()) for card in main_window.reference_cards}
+    assert len(clients) == 1                                    # alle teilen sich einen
+    client = main_window.reference_cards[0].upload_client()
+    assert isinstance(client, ImgDBClient)
+    assert client.ttl_s == 86_400
+    assert client.upload_endpoint == "https://imgdb.io/api/v1/upload"
+
+
+def test_reference_menu_lists_hosts_with_active_one_checked(window):
+    menu, host_actions = window._build_reference_menu()
+    entries = {host: action for action, host in host_actions.items()}
+    assert entries["imgbb"].text() == "Hochladen zu ImgBB"
+    assert entries["imgdb"].text() == "Hochladen zu imgdb.io (Lebensdauer 1 h)"
+    assert entries["imgbb"].isChecked() and not entries["imgdb"].isChecked()
+
+
+def test_right_click_on_any_card_switches_all_cards_and_saves(window, config, monkeypatch):
+    from PyQt6.QtCore import QPoint
+    from PyQt6.QtGui import QContextMenuEvent
+    from PyQt6.QtWidgets import QApplication, QMenu
+
+    # Eine schon hochgeladene Referenz behält ihre URL.
+    window.reference_cards[1].upload_url = "https://i.ibb.co/alt.png"
+
+    def choose_imgdb(menu, position):
+        # Statt auf einen Klick zu warten (exec blockiert), den imgdb-Eintrag wählen.
+        return next(action for action in menu.actions() if "imgdb" in action.text())
+
+    monkeypatch.setattr(QMenu, "exec", choose_imgdb)
+    card = window.reference_cards[4]
+    QApplication.sendEvent(card, QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(10, 10)))
+
+    assert all(isinstance(c.upload_client(), ImgDBClient) for c in window.reference_cards)
+    assert AppConfig(config.config_path).upload_host == "imgdb"
+    assert window.status.text().startswith("Referenzbilder werden ab jetzt zu imgdb.io")
+    assert window.reference_cards[1].upload_url == "https://i.ibb.co/alt.png"
+
+
+def test_generation_needs_imgbb_key_only_for_imgbb(qtbot, tmp_path):
+    imgdb_window = make_window_with(qtbot, tmp_path, "upload_host = imgdb\n", imgbb_key="")
+    imgdb_window.start_generation()
+    # Ohne Ordner bricht sie trotzdem ab — aber nicht wegen des fehlenden ImgBB-Keys.
+    assert imgdb_window.status.text() == "Bitte zuerst einen Ordner wählen."
+
+    other = tmp_path / "zweites"
+    other.mkdir()
+    imgbb_window = make_window_with(qtbot, other, "upload_host = imgbb\n", imgbb_key="")
+    imgbb_window.start_generation()
+    assert imgbb_window.status.text() == "IMGBB API-Key nicht gesetzt!"
