@@ -29,6 +29,12 @@ SPLASH_VIDEO_DIR = SPLASH_PROJECT_DIR / "assets" / "splashvid"
 # Ordner des Videos innerhalb der EXE
 BUNDLED_VIDEO_DIR = "assets/splashvid"
 
+# Wie oft das Video abgespielt wird: 0 = endlos, 1 = einmal, n = n-mal.
+SPLASH_LOOP_COUNT = 1
+# Nach dem letzten Durchlauf von selbst schließen (nur bei SPLASH_LOOP_COUNT > 0).
+# False = der letzte Frame bleibt stehen, bis man klickt.
+SPLASH_CLOSE_WHEN_DONE = False
+
 
 def splash_video_path() -> Path:
     if is_frozen():
@@ -37,7 +43,8 @@ def splash_video_path() -> Path:
 
 
 def build_splash_config(config: AppConfig) -> SplashConfig:
-    """Schrift und Farben aus dem Abschnitt [Splash] der config.ini.
+    """Schrift und Farben aus dem Abschnitt [Splash] der config.ini,
+    Durchläufe aus SPLASH_LOOP_COUNT / SPLASH_CLOSE_WHEN_DONE.
 
     Raises:
         ValueError: wenn ein Wert ungültig ist (z.B. eine unbekannte Farbe).
@@ -47,6 +54,8 @@ def build_splash_config(config: AppConfig) -> SplashConfig:
         font_size_pt=config.splash_font_size_pt,
         text_color=config.splash_text_color,
         outline_color=config.splash_outline_color,
+        loop_count=SPLASH_LOOP_COUNT,
+        close_when_done=SPLASH_CLOSE_WHEN_DONE,
     )
 
 

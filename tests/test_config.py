@@ -77,7 +77,8 @@ def test_splash_defaults_are_written(tmp_path):
     AppConfig(path)
     text = path.read_text(encoding="utf-8")
     assert "[Splash]" in text
-    assert "font_size_pt = 20" in text
+    assert f"font_size_pt = {AppConfig.DEFAULT_SPLASH_FONT_SIZE_PT}" in text
+    assert f"font_family = {AppConfig.DEFAULT_SPLASH_FONT_FAMILY}" in text
 
 
 def test_upload_settings(tmp_path):
