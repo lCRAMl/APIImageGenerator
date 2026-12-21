@@ -1,14 +1,16 @@
 import pytest
-from qt_splash import SplashScreen, sidecar_path
+from qt_splash import SplashScreen, load_project, project_path, sidecar_path
 
 import ui.splash as splash_module
 from core.build_info import BuildInfo
 from core.config import AppConfig
 from ui.splash import (
+    SPLASH_PROJECT_NAME,
     SPLASH_TRACKING_NAME,
     SPLASH_VIDEO_NAME,
     build_splash_config,
     show_splash,
+    splash_text,
     splash_video_path,
 )
 
@@ -17,9 +19,28 @@ def test_splash_video_is_found_in_splash_project():
     path = splash_video_path()
     assert path.parts[-3:] == ("assets", "splashvid", SPLASH_VIDEO_NAME)
     assert path.exists(), "qt_splash muss editierbar aus dem SplashScreenPython-Projekt installiert sein"
-    assert path.with_name(SPLASH_TRACKING_NAME).exists()
-    # Nur unter diesem Namen findet qt_splash die Tracking-Datei von selbst
+    # Nur unter diesen Namen findet qt_splash Projekt und Tracking-Datei von selbst
+    assert project_path(path).name == SPLASH_PROJECT_NAME
     assert sidecar_path(path).name == SPLASH_TRACKING_NAME
+
+
+def test_splash_project_is_ready_for_the_build():
+    """AUTOBUILD rechnet den Text mit diesem Projekt ins Video; ohne Text und Look bricht der Build ab."""
+    project_file = splash_video_path().with_name(SPLASH_PROJECT_NAME)
+    assert project_file.exists(), "Splash-Projekt fehlt – im Splash Studio anlegen (SplashScreenPython)"
+    project = load_project(project_file)
+    assert project.media == SPLASH_VIDEO_NAME
+    assert {"text", "look"} <= set(project.sections)
+
+
+def test_splash_text_from_build_info():
+    built = splash_text(BuildInfo("API Image Generator", "v2.9.8", "2026-12-21 21:01:30", "68dd390",
+                                  "https://github.com/lCRAMl/APIImageGenerator/commit/68dd390"))
+    assert (built.program_name, built.version, built.lines) == ("API Image Generator", "v2.9.8",
+                                                                ("2026-12-21 21:01:30",))
+    assert built.link.text == "Commit 68dd390"
+    from_source = splash_text(BuildInfo("API Image Generator", "dev", "", "", ""))
+    assert (from_source.lines, from_source.link) == ((), None)
 
 
 def test_splash_config_from_config_ini(tmp_path):

@@ -6,7 +6,14 @@
 #
 # Das Video liegt im SplashScreenPython-Projekt unter assets\splashvid\.
 # AUTOBUILD.py packt es in die EXE; dort liegt es unter assets/splashvid/.
+#
+# Text im Splash: Beim Start aus dem Quellcode zeichnet der Splash ihn zur
+# Laufzeit; er folgt der Fläche aus dem Splash-Projekt. In der EXE ist er von
+# AUTOBUILD ins Video gerechnet (Overlay neben dem Video, z. B. als Gravur auf
+# dem Schild). Beide nehmen ihre Werte aus splash_text(); stimmen sie nicht
+# überein, ignoriert der Splash das Overlay und zeichnet den Text selbst.
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import qt_splash
@@ -18,7 +25,11 @@ from core.config import AppConfig
 from core.paths import is_frozen, resource_path
 
 SPLASH_VIDEO_NAME = "splash_ChristinaRicci.webp"
-# Neben dem Video liegt die Tracking-Datei: ihr folgt der Text im Splash.
+# Neben dem Video liegt das Splash-Projekt: Fläche im Video (der Laufzeit-Text
+# folgt ihr), Schrift und Look für das Overlay. Angelegt im Splash Studio
+# (SplashScreenPython: python tools/splash_studio.py).
+SPLASH_PROJECT_NAME = "splash_ChristinaRicci.splash.json"
+# Ältere Tracking-Datei (ein Punkt statt der Fläche); gilt nur ohne Projekt.
 SPLASH_TRACKING_NAME = "splash_ChristinaRicci.track.json"
 
 # Projektordner von SplashScreenPython. Das Paket ist aus dessen src-Ordner
@@ -34,6 +45,25 @@ SPLASH_LOOP_COUNT = 1
 # Nach dem letzten Durchlauf von selbst schließen (nur bei SPLASH_LOOP_COUNT > 0).
 # False = der letzte Frame bleibt stehen, bis man klickt.
 SPLASH_CLOSE_WHEN_DONE = False
+
+
+@dataclass(frozen=True)
+class SplashText:
+    """Der Text des Splash – für die Laufzeit und für das Overlay von AUTOBUILD."""
+
+    program_name: str
+    version: str
+    lines: tuple[str, ...]      # Build-Zeit; leer ohne Build
+    link: SplashLink | None     # Commit-Link; None ohne Build oder ohne gültige URL
+
+
+def splash_text(build_info: BuildInfo) -> SplashText:
+    lines = (build_info.build_time,) if build_info.build_time else ()
+    # Ohne Build (Start aus dem Quellcode) gibt es keinen Commit-Link.
+    link = None
+    if build_info.commit_url.startswith(("http://", "https://")):
+        link = SplashLink(f"Commit {build_info.commit}", build_info.commit_url)
+    return SplashText(build_info.app_name, build_info.version, lines, link)
 
 
 def splash_video_path() -> Path:
@@ -60,19 +90,17 @@ def build_splash_config(config: AppConfig) -> SplashConfig:
 
 
 def show_splash(parent: QWidget, splash_config: SplashConfig, build_info: BuildInfo) -> None:
-    """Zeigt den Splash mittig über parent; ein Klick schließt ihn."""
-    lines = [build_info.build_time] if build_info.build_time else []
+    """Zeigt den Splash mittig über parent; ein Klick schließt ihn.
 
-    # Ohne Build (Start aus dem Quellcode) gibt es keinen Commit-Link.
-    link = None
-    if build_info.commit_url.startswith(("http://", "https://")):
-        link = SplashLink(f"Commit {build_info.commit}", build_info.commit_url)
-
+    Liegt neben dem Video ein passendes Overlay (in der EXE), steht der Text
+    gerechnet auf der Fläche; sonst zeichnet der Splash ihn zur Laufzeit.
+    """
+    text = splash_text(build_info)
     splash = SplashScreen(
-        build_info.app_name,
-        version=build_info.version,
-        lines=lines,
-        link=link,
+        text.program_name,
+        version=text.version,
+        lines=text.lines,
+        link=text.link,
         animation=splash_video_path(),
         config=splash_config,
         parent=parent,
