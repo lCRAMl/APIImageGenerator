@@ -17,9 +17,9 @@ from core.build_info import BuildInfo
 from core.config import AppConfig
 from core.paths import is_frozen, resource_path
 
-SPLASH_VIDEO_NAME = "splash_ChloeGraceMoretz_90percent.webp"
+SPLASH_VIDEO_NAME = "splash_ChristinaRicci.webp"
 # Neben dem Video liegt die Tracking-Datei: ihr folgt der Text im Splash.
-SPLASH_TRACKING_NAME = "splash_ChloeGraceMoretz_90percent.track.json"
+SPLASH_TRACKING_NAME = "splash_ChristinaRicci.track.json"
 
 # Projektordner von SplashScreenPython. Das Paket ist aus dessen src-Ordner
 # installiert: SplashScreenPython/src/qt_splash/__init__.py
