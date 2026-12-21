@@ -64,26 +64,221 @@ SEED_MAX = 2_147_483_647
 
 MODELS: list[ModelSpec] = [
 
-    # ----- Seedream 4.0 - Edit -----
+    # ----- Google - Nano Banana 3 -----
+    # Weggelassen: video_url (Referenzvideo) und mask_url (Maske), beide
+    # bräuchten eigene URLs. background "transparent" geht nur mit png oder
+    # webp. Bei output_format "auto" entscheidet die API das Format; die Datei
+    # bekommt ihre Endung dann nach dem Inhalt (generation.fix_file_extension).
     ModelSpec(
-        display_name="Seedream 4.0 - Edit",
-        api_model="bytedance/seedream-v4-edit",
+        display_name="Google - Nano Banana 3",
+        api_model="nano-banana-3",
+        images_field="image_input",
+        images_is_list=True,
+        max_images=14,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["1:1", "2:3", "3:2", "1:4", "4:1",
+                               "3:4", "4:3", "4:5", "5:4",
+                               "1:8", "8:1", "9:16", "16:9", "21:9", "auto"],
+                      default="3:4"),
+            ParamSpec("resolution", "Resolution", "enum",
+                      options=["1K", "2K", "4K", "8K"], default="2K"),
+            ParamSpec("background", "Background", "enum",
+                      options=["auto", "transparent", "opaque"], default="auto"),
+            ParamSpec("output_format", "Output Format", "enum",
+                      options=["png", "jpeg", "webp", "auto"], default="png"),
+        ],
+    ),
+
+    # ----- Google - Nano Banana 2.1 -----
+    ModelSpec(
+        display_name="Google - Nano Banana 2.1",
+        api_model="nano-banana-2-1",
+        images_field="image_input",
+        images_is_list=True,
+        max_images=14,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["1:1", "2:3", "3:2", "1:4", "4:1",
+                               "3:4", "4:3", "4:5", "5:4",
+                               "8:1", "1:8", "9:16", "16:9", "auto"],
+                      default="3:4"),
+            ParamSpec("resolution", "Resolution", "enum",
+                      options=["1K", "2K", "4K"], default="2K"),
+            ParamSpec("output_format", "Output Format", "enum",
+                      options=["png", "jpg"], default="png"),
+        ],
+    ),
+
+    # ----- Google - Nano Banana 2 -----
+    ModelSpec(
+        display_name="Google - Nano Banana 2",
+        api_model="nano-banana-2",
+        images_field="image_input",
+        images_is_list=True,
+        max_images=14,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["1:1", "1:4", "1:8", "2:3", "3:2",
+                               "3:4", "4:1", "4:3", "4:5", "5:4",
+                               "8:1", "9:16", "16:9", "21:9", "auto"],
+                      default="3:4"),
+            ParamSpec("resolution", "Resolution", "enum",
+                      options=["1K", "2K", "4K"], default="2K"),
+            ParamSpec("output_format", "Output Format", "enum",
+                      options=["png", "jpg"], default="png"),
+        ],
+    ),
+
+    # ----- Google - Nano Banana Pro -----
+    ModelSpec(
+        display_name="Google - Nano Banana Pro",
+        api_model="nano-banana-pro",
+        images_field="image_input",
+        images_is_list=True,
+        max_images=8,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["1:1", "2:3", "3:2", "3:4", "4:3",
+                               "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
+                      default="3:4"),
+            ParamSpec("resolution", "Resolution", "enum",
+                      options=["1K", "2K", "4K"], default="2K"),
+            ParamSpec("output_format", "Output Format", "enum",
+                      options=["png", "jpg"], default="png"),
+        ],
+    ),
+    # ----- Grok Imagine - Image to Image -----
+    ModelSpec(
+        display_name="Grok Imagine - Image to Image",
+        api_model="grok-imagine/image-to-image",
+        images_field="image_urls",
+        images_is_list=True,
+        max_images=5,
+        params=[
+            ParamSpec("nsfw_checker", "NSFW Checker", "bool", default=False),
+        ],
+    ),
+    
+    # ----- GPT Image 2.6 Sunburst - Image to Image -----
+    # Die API kann auch gif und svg; dafür bräuchte es Felder, die nur bei
+    # diesem Format gesendet werden dürfen (frame_count, frame_duration_ms,
+    # svg.model). Bewusst weggelassen, ebenso output_compression (nur bei
+    # jpeg/webp erlaubt) sowie mask_url und markup (bräuchten eigene Bild-URLs).
+    # background "transparent" geht nur mit png oder webp.
+    ModelSpec(
+        display_name="GPT Image-2.6 Sunburst - Image to Image",
+        api_model="gpt-image-2-6/sunburst-image-to-image",
+        images_field="input_urls",
+        images_is_list=True,
+        max_images=16,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5",
+                               "16:9", "9:16", "2:1", "1:2", "21:9", "9:21", "3:1", "1:3"],
+                      default="auto"),
+            ParamSpec("resolution", "Resolution", "enum",
+                      options=["1K", "2K", "4K"], default="2K"),
+            ParamSpec("quality", "Quality", "enum",
+                      options=["low", "medium", "high", "xhigh", "max", "auto"],
+                      default="high"),
+            ParamSpec("output_format", "Output Format", "enum",
+                      options=["png", "jpeg", "webp"], default="png"),
+            ParamSpec("background", "Background", "enum",
+                      options=["auto", "transparent", "opaque"], default="auto"),
+            ParamSpec("complexity", "Complexity", "enum",
+                      options=["low", "medium", "high"], default="high"),
+            ParamSpec("moderation", "Moderation", "enum",
+                      options=["low", "auto"], default="low"),
+        ],
+    ),
+
+    # ----- GPT Image 2 - Image to Image -----
+    ModelSpec(
+        display_name="GPT Image-2 - Image to Image",
+        api_model="gpt-image-2-image-to-image",
+        images_field="input_urls",
+        images_is_list=True,
+        max_images=16,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "2:1", "1:2", "3:1", "1:3", "21:9", "9:21"], default="auto"),
+            ParamSpec("resolution", "Resolution", "enum",
+                      options=["1K", "2K", "4K"], default="4K"),
+        ],
+    ),
+
+    # ----- GPT Image 1.5 - Image to Image -----
+    ModelSpec(
+        display_name="GPT Image-1.5 - Image to Image",
+        api_model="gpt-image/1.5-image-to-image",
+        images_field="input_urls",
+        images_is_list=True,
+        max_images=16,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["1:1", "2:3", "3:2"], default="3:2"),
+            ParamSpec("quality", "Quality", "enum",
+                      options=["medium", "high"], default="medium"),
+        ],
+    ),
+
+    # ----- Seedream 5.5 - Image to Image -----
+    # background "transparent" geht nur mit output_format png.
+    ModelSpec(
+        display_name="Seedream 5.5 - Image to Image",
+        api_model="seedream/5-5-image-to-image",
         images_field="image_urls",
         images_is_list=True,
         max_images=10,
         params=[
-            ParamSpec("image_size", "Image Size", "enum",
-                      options=["square", "square_hd",
-                               "portrait_4_3", "portrait_3_2", "portrait_16_9",
-                               "landscape_4_3", "landscape_3_2",
-                               "landscape_16_9", "landscape_21_9"],
-                      default="square_hd"),
-            ParamSpec("image_resolution", "Resolution", "enum",
-                      options=["1K", "2K", "4K"], default="1K"),
-            ParamSpec("max_images", "Max Images", "int",
-                      default=1, min_value=1, max_value=6, step=1),
-            ParamSpec("seed", "Seed", "int",
-                      default=0, min_value=0, max_value=SEED_MAX, step=1),
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["auto", "1:1", "4:3", "3:4", "16:9", "9:16",
+                               "2:3", "3:2", "21:9"],
+                      default="auto"),
+            ParamSpec("size", "Resolution", "enum",
+                      options=["1K", "1.5K", "2K"], default="2K"),
+            ParamSpec("output_format", "Output Format", "enum",
+                      options=["png", "jpeg"], default="png"),
+            ParamSpec("background", "Background", "enum",
+                      options=["auto", "transparent", "opaque"], default="auto"),
+            ParamSpec("nsfw_checker", "NSFW Checker", "bool", default=False),
+        ],
+    ),
+
+    # ----- Seedream 5.0 PRO - Image to Image -----
+    ModelSpec(
+        display_name="Seedream 5.0 Pro - Image to Image",
+        api_model="seedream/5-pro-image-to-image",
+        images_field="image_urls",
+        images_is_list=True,
+        max_images=14,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["1:1", "4:3", "3:4", "16:9", "9:16",
+                               "2:3", "3:2", "21:9"],
+                      default="1:1"),
+            ParamSpec("quality", "Quality", "enum",
+                      options=["basic", "high"], default="basic"),
+            ParamSpec("nsfw_checker", "NSFW Checker", "bool", default=False),
+        ],
+    ),
+
+
+    # ----- Seedream 5.0 Lite - Image to Image -----
+    ModelSpec(
+        display_name="Seedream 5.0 Lite - Image to Image",
+        api_model="seedream/5-lite-image-to-image",
+        images_field="image_urls",
+        images_is_list=True,
+        max_images=14,
+        params=[
+            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
+                      options=["1:1", "4:3", "3:4", "16:9", "9:16",
+                               "2:3", "3:2", "21:9"],
+                      default="1:1"),
+            ParamSpec("quality", "Quality", "enum",
+                      options=["basic", "high"], default="basic"),
             ParamSpec("nsfw_checker", "NSFW Checker", "bool", default=False),
         ],
     ),
@@ -106,77 +301,27 @@ MODELS: list[ModelSpec] = [
         ],
     ),
 
-    # ----- Seedream 5.0 Lite - Image to Image -----
+    # ----- Seedream 4.0 - Edit -----
     ModelSpec(
-        display_name="Seedream 5.0 Lite - Image to Image",
-        api_model="seedream/5-lite-image-to-image",
-        images_field="image_urls",
-        images_is_list=True,
-        max_images=14,
-        params=[
-            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
-                      options=["1:1", "4:3", "3:4", "16:9", "9:16",
-                               "2:3", "3:2", "21:9"],
-                      default="1:1"),
-            ParamSpec("quality", "Quality", "enum",
-                      options=["basic", "high"], default="basic"),
-            ParamSpec("nsfw_checker", "NSFW Checker", "bool", default=False),
-        ],
-    ),
-
-    # ----- Google - Nano Banana 2 -----
-    ModelSpec(
-        display_name="Google - Nano Banana 2",
-        api_model="nano-banana-2",
-        images_field="image_input",
-        images_is_list=True,
-        max_images=14,
-        params=[
-            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
-                      options=["1:1", "1:4", "1:8", "2:3", "3:2",
-                               "3:4", "4:1", "4:3", "4:5", "5:4",
-                               "8:1", "9:16", "16:9", "21:9", "auto"],
-                      default="auto"),
-            ParamSpec("resolution", "Resolution", "enum",
-                      options=["1K", "2K", "4K"], default="1K"),
-            ParamSpec("output_format", "Output Format", "enum",
-                      options=["png", "jpg"], default="png"),
-        ],
-    ),
-
-    # ----- Google - Nano Banana Edit -----
-    ModelSpec(
-        display_name="Google - Nano Banana Edit",
-        api_model="google/nano-banana-edit",
+        display_name="Seedream 4.0 - Edit",
+        api_model="bytedance/seedream-v4-edit",
         images_field="image_urls",
         images_is_list=True,
         max_images=10,
         params=[
-            ParamSpec("output_format", "Output Format", "enum",
-                      options=["png", "jpeg"], default="png"),
             ParamSpec("image_size", "Image Size", "enum",
-                      options=["1:1", "9:16", "16:9", "3:4", "4:3",
-                               "3:2", "2:3", "5:4", "4:5", "21:9", "auto"],
-                      default="1:1"),
-        ],
-    ),
-
-    # ----- Google - Nano Banana Pro -----
-    ModelSpec(
-        display_name="Google - Nano Banana Pro",
-        api_model="nano-banana-pro",
-        images_field="image_input",
-        images_is_list=True,
-        max_images=8,
-        params=[
-            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
-                      options=["1:1", "2:3", "3:2", "3:4", "4:3",
-                               "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
-                      default="1:1"),
-            ParamSpec("resolution", "Resolution", "enum",
+                      options=["square", "square_hd",
+                               "portrait_4_3", "portrait_3_2", "portrait_16_9",
+                               "landscape_4_3", "landscape_3_2",
+                               "landscape_16_9", "landscape_21_9"],
+                      default="square_hd"),
+            ParamSpec("image_resolution", "Resolution", "enum",
                       options=["1K", "2K", "4K"], default="1K"),
-            ParamSpec("output_format", "Output Format", "enum",
-                      options=["png", "jpg"], default="png"),
+            ParamSpec("max_images", "Max Images", "int",
+                      default=1, min_value=1, max_value=6, step=1),
+            ParamSpec("seed", "Seed", "int",
+                      default=0, min_value=0, max_value=SEED_MAX, step=1),
+            ParamSpec("nsfw_checker", "NSFW Checker", "bool", default=False),
         ],
     ),
 
@@ -213,33 +358,6 @@ MODELS: list[ModelSpec] = [
             ParamSpec("resolution", "Resolution", "enum",
                       options=["1K", "2K"], default="1K"),
             ParamSpec("nsfw_checker", "NSFW Checker", "bool", default=False),
-        ],
-    ),
-
-    # ----- Grok Imagine - Image to Image -----
-    ModelSpec(
-        display_name="Grok Imagine - Image to Image",
-        api_model="grok-imagine/image-to-image",
-        images_field="image_urls",
-        images_is_list=True,
-        max_images=5,
-        params=[
-            ParamSpec("nsfw_checker", "NSFW Checker", "bool", default=False),
-        ],
-    ),
-
-    # ----- GPT Image 1.5 - Image to Image -----
-    ModelSpec(
-        display_name="GPT Image-1.5 - Image to Image",
-        api_model="gpt-image/1.5-image-to-image",
-        images_field="input_urls",
-        images_is_list=True,
-        max_images=16,
-        params=[
-            ParamSpec("aspect_ratio", "Aspect Ratio", "enum",
-                      options=["1:1", "2:3", "3:2"], default="3:2"),
-            ParamSpec("quality", "Quality", "enum",
-                      options=["medium", "high"], default="medium"),
         ],
     ),
 
