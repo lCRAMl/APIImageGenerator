@@ -296,12 +296,43 @@ def test_imgdb_from_config_gives_all_cards_an_imgdb_client(qtbot, tmp_path):
     assert client.upload_endpoint == "https://imgdb.io/api/v1/upload"
 
 
-def test_reference_menu_lists_hosts_with_active_one_checked(window):
-    menu, host_actions = window._build_reference_menu()
-    entries = {host: action for action, host in host_actions.items()}
-    assert entries["imgbb"].text() == "Hochladen zu ImgBB"
-    assert entries["imgdb"].text() == "Hochladen zu imgdb.io (Lebensdauer 1 h)"
-    assert entries["imgbb"].isChecked() and not entries["imgdb"].isChecked()
+def menu_entries(menu) -> dict:
+    """Text -> QAction des Rechtsklickmenüs, Untermenüs als "Titel/Eintrag"."""
+    entries = {}
+    for action in menu.actions():
+        if action.menu() is not None:
+            for sub in action.menu().actions():
+                entries[f"{action.menu().title()}/{sub.text()}"] = sub
+        elif not action.isSeparator():
+            entries[action.text()] = action
+    return entries
+
+
+def test_all_cards_share_one_host_selection_with_the_config_ids(window):
+    hosts = window.upload_hosts
+    assert all(card.upload_hosts() is hosts for card in window.reference_cards)
+    # Die Kennungen der Clients sind die Werte von upload_host in der config.ini.
+    assert hosts.ids() == list(AppConfig.UPLOAD_HOSTS)
+
+
+def test_cards_use_the_menu_of_the_library(window):
+    """Kein eigenes Menü mehr: die Karte zeigt das aus qt_controls_pyrs."""
+    from PyQt6.QtCore import Qt
+
+    for card in window.reference_cards:
+        assert card.contextMenuPolicy() == Qt.ContextMenuPolicy.DefaultContextMenu
+    entries = menu_entries(window.reference_cards[0].context_menu())
+    for text in ("Dieses Bild neu hochladen", "Alle Bilder neu hochladen", "URL kopieren"):
+        assert text in entries
+    assert entries["Hoster: ImgBB/ImgBB"].isChecked()
+    assert not entries["Hoster: ImgBB/imgdb.io (Lebensdauer 1 h)"].isChecked()
+    assert "Dieses Bild hochladen zu/imgdb.io (Lebensdauer 1 h)" in entries
+
+
+def test_imgbb_without_key_is_locked_in_the_menu(qtbot, tmp_path):
+    main_window = make_window_with(qtbot, tmp_path, "upload_host = imgdb\n", imgbb_key="")
+    entries = menu_entries(main_window.reference_cards[0].context_menu())
+    assert not entries["Hoster: imgdb.io (Lebensdauer 1 h)/ImgBB (kein API-Key)"].isEnabled()
 
 
 def test_right_click_on_any_card_switches_all_cards_and_saves(window, config, monkeypatch):
@@ -314,7 +345,7 @@ def test_right_click_on_any_card_switches_all_cards_and_saves(window, config, mo
 
     def choose_imgdb(menu, position):
         # Statt auf einen Klick zu warten (exec blockiert), den imgdb-Eintrag wählen.
-        return next(action for action in menu.actions() if "imgdb" in action.text())
+        menu_entries(menu)["Hoster: ImgBB/imgdb.io (Lebensdauer 1 h)"].trigger()
 
     monkeypatch.setattr(QMenu, "exec", choose_imgdb)
     card = window.reference_cards[4]
@@ -322,7 +353,7 @@ def test_right_click_on_any_card_switches_all_cards_and_saves(window, config, mo
 
     assert all(isinstance(c.upload_client(), ImgDBClient) for c in window.reference_cards)
     assert AppConfig(config.config_path).upload_host == "imgdb"
-    assert window.status.text().startswith("Referenzbilder werden ab jetzt zu imgdb.io")
+    assert window.status.text().startswith("Referenzbilder werden ab jetzt zu imgdb.io (Lebensdauer 1 h)")
     assert window.reference_cards[1].upload_url == "https://i.ibb.co/alt.png"
 
 

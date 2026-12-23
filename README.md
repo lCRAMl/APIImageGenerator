@@ -98,7 +98,13 @@ Erlaubte Werte für `imgdb_ttl_s` (laut imgdb.io): 3600 (1 h), 7200 (2 h),
 1209600 (14 Tage), 2592000 (30 Tage), 7776000 (90 Tage), 0 (läuft nie ab).
 Ein anderer Wert wird durch 3600 ersetzt. Eine Miniatur behält ihre URL und
 nutzt sie bei jeder weiteren Generierung erneut — ist das Bild bei imgdb.io
-abgelaufen, das Referenzbild neu laden.
+abgelaufen, per Rechtsklick „Dieses Bild neu hochladen“ oder „Alle Bilder neu
+hochladen“.
+
+Der Rechtsklick auf eine Miniatur bietet außerdem „Hochladen zu ▸“ (nur dieses
+Mal zu einem anderen Hoster), „Hoster ▸“ (gilt für alle Miniaturen und wird als
+`upload_host` gespeichert) und „URL kopieren“. Das Menü kommt aus
+qt-controls-pyrs; ImgBB ist darin gesperrt, solange `imgbb_api_key` fehlt.
 
 ## Starten
 

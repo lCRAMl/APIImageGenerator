@@ -47,6 +47,7 @@ HIDDEN_IMPORTS = [
     "qt_controls_pyrs.imgbb",
     "qt_controls_pyrs.imgdb",
     "qt_controls_pyrs.referencethumb",
+    "qt_controls_pyrs.upload",
 ]
 
 VERSION_FILE = "build_version.py"
