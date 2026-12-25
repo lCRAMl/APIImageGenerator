@@ -1,9 +1,14 @@
 # APIImageGenerator
 
 Windows-Desktopprogramm (PyQt6), das über eine kie.ai-kompatible API Bilder
-erzeugt. Prompt und bis zu sechs Referenzbilder (per ImgBB hochgeladen) gehen an
+erzeugt. Prompt und Referenzbilder (per ImgBB oder imgdb.io hochgeladen) gehen an
 das gewählte Modell; das Ergebnis wird im gewählten Archivordner gespeichert,
 auf Wunsch ohne C2PA-Metadaten.
+
+Zu sehen sind sechs Plätze für Referenzbilder. Sind fünf belegt, lässt sich die
+Leiste bis zur Höchstzahl des gewählten Modells weiterscrollen (bis zu 16):
+eine Miniatur anklicken und ziehen, Mausrad, oder ein Klick auf das Dreieck am
+Rand, das im Lichtkegel des Mauszeigers erscheint.
 
 ## Projektstruktur
 

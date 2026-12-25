@@ -18,7 +18,9 @@ from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QFrame,
     QHBoxLayout, QLabel, QLineEdit, QMenu, QSpinBox, QStyleFactory, QWidget,
 )
-from qt_controls_pyrs import ImgBBClient, ImgDBClient, StatusBar, UploadHosts, flash_taskbar
+from qt_controls_pyrs import (
+    ImgBBClient, ImgDBClient, ReferenceStrip, StatusBar, UploadHosts, flash_taskbar,
+)
 from qt_splash import SplashConfig
 
 from core.build_info import BuildInfo
@@ -49,8 +51,12 @@ FINISHING_TEXT = "Finishing …"
 # Auswahlfelder stehen bei 0.5, also 128 — der Rahmen hier ist blasser.
 PARAM_FRAME_ALPHA = 77
 
-# Anzahl der Referenzbild-Miniaturen
+# Referenzbild-Miniaturen: so viele Plätze sind zu sehen ...
 REFERENCE_SLOTS = 6
+# ... und so viele gibt es insgesamt: die größte Höchstzahl aller Modelle.
+# Sind 5 belegt, wird die Leiste scrollbar bis zur Höchstzahl des gewählten
+# Modells (ReferenceStrip in qt_controls_pyrs).
+MAX_REFERENCE_IMAGES = max(spec.max_images for spec in MODELS)
 
 
 # ==========================
@@ -190,13 +196,16 @@ class MainWindow(QWidget):
         # Die Zeilen von param_layout baut _on_model_changed() je Modell auf.
 
         # ---------- Referenzbilder ----------
-        # Die Karten brauchen Index und ImgBB-Key, deshalb entstehen sie hier,
-        # in der leeren Reihe thumb_row. Die erste Karte bündig mit dem linken,
-        # die letzte mit dem rechten Rand des Generate-Knopfes; dazwischen
-        # gleich große Abstände.
+        # Die Karten brauchen Index und Hoster, deshalb entstehen sie hier. Sie
+        # liegen in einer scrollbaren Leiste in der leeren Reihe thumb_row: zu
+        # sehen sind REFERENCE_SLOTS, die erste bündig mit dem linken, die
+        # sechste mit dem rechten Rand des Generate-Knopfes. Sind 5 belegt,
+        # lässt sich die Leiste bis zur Höchstzahl des Modells weiterscrollen.
+        self.reference_strip = ReferenceStrip(visible_count=REFERENCE_SLOTS)
+        self.thumb_row.addWidget(self.reference_strip)
         self.reference_cards: list[ReferenceCard] = []
         # Bild-URL je Miniatur; None, solange dort kein Bild hochgeladen ist
-        self.reference_urls: list[str | None] = [None] * REFERENCE_SLOTS
+        self.reference_urls: list[str | None] = [None] * MAX_REFERENCE_IMAGES
 
         # Wohin hochgeladen wird (ImgBB oder imgdb.io), steht in der config.ini.
         # Alle Miniaturen teilen sich diese eine Auswahl: der Rechtsklick auf
@@ -205,9 +214,7 @@ class MainWindow(QWidget):
         self.upload_hosts = self._make_upload_hosts()
         self.upload_hosts.active_changed.connect(self._on_upload_host_changed)
 
-        for index in range(REFERENCE_SLOTS):
-            if index > 0:
-                self.thumb_row.addStretch(1)
+        for index in range(MAX_REFERENCE_IMAGES):
             # Der Dateidialog geht beim ersten Mal im Archivordner auf, danach
             # im Ordner des zuletzt gewählten Bildes (_on_reference_selected).
             card = ReferenceCard(
@@ -218,7 +225,7 @@ class MainWindow(QWidget):
             card.uploaded.connect(self._on_reference_uploaded)
             card.upload_failed.connect(self._on_reference_upload_failed)
             self.reference_cards.append(card)
-            self.thumb_row.addWidget(card)
+            self.reference_strip.add_thumb(card)
 
         # ---------- Schalter ----------
         self.remove_c2pa_checkbox.setChecked(config.remove_c2pa_data)
@@ -298,9 +305,9 @@ class MainWindow(QWidget):
             label = "" if isinstance(widget, QCheckBox) else param.label
             self.param_layout.addRow(label, widget)
 
-        # Miniaturen, die das Modell nicht nutzen kann, sperren
-        for index, card in enumerate(self.reference_cards):
-            card.setEnabled(index < spec.max_images)
+        # Bis zur Höchstzahl des Modells lässt sich die Leiste erweitern;
+        # Miniaturen dahinter sperrt sie (ihre Bilder bleiben).
+        self.reference_strip.set_available(spec.max_images)
 
     @staticmethod
     def _build_param_widget(param: ParamSpec) -> QWidget:

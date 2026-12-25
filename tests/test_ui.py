@@ -368,3 +368,36 @@ def test_generation_needs_imgbb_key_only_for_imgbb(qtbot, tmp_path):
     imgbb_window = make_window_with(qtbot, other, "upload_host = imgbb\n", imgbb_key="")
     imgbb_window.start_generation()
     assert imgbb_window.status.text() == "IMGBB API-Key nicht gesetzt!"
+
+
+# ----------------------------------------------------------------------
+# Leiste der Referenzbilder: 6 sichtbar, scrollbar bis zur Höchstzahl des Modells
+# ----------------------------------------------------------------------
+
+def test_reference_strip_shows_six_and_holds_the_largest_model_limit(window):
+    from ui.ui import MAX_REFERENCE_IMAGES, REFERENCE_SLOTS
+
+    assert REFERENCE_SLOTS == 6
+    assert MAX_REFERENCE_IMAGES == max(spec.max_images for spec in MODELS)
+    assert len(window.reference_cards) == MAX_REFERENCE_IMAGES
+    assert len(window.reference_urls) == MAX_REFERENCE_IMAGES
+    assert window.reference_strip.visible_count() == 6
+    assert window.reference_strip.shown_count() == 6          # leer: nicht erweitert
+
+
+def test_five_reference_images_extend_to_the_model_limit(window, tmp_path, monkeypatch):
+    from PyQt6.QtGui import QColor, QImage
+
+    from ui.controls import ReferenceCard
+
+    monkeypatch.setattr(ReferenceCard, "_start_upload", lambda self, path, client=None: False)
+    picture = tmp_path / "ref.png"
+    image = QImage(40, 30, QImage.Format.Format_RGB32)
+    image.fill(QColor("#3366cc"))
+    image.save(str(picture))
+
+    window.model_dropdown.setCurrentText("Seedream 5.5 - Image to Image")     # 10 Referenzbilder
+    for card in window.reference_cards[:5]:
+        card.set_image(str(picture))
+    assert window.reference_strip.shown_count() == 10
+    assert window.reference_strip.max_offset() > 0
