@@ -17,8 +17,8 @@ def plate(tmp_path):
     Image = pytest.importorskip("PIL.Image")
     pytest.importorskip("cv2")
     from qt_splash import SplashProject, SurfaceTrack, save_project
-    from qt_splash.bake import Look, TextSpec
-    from qt_splash.bake.settings import with_settings
+    from splash_studio.bake import Look, TextSpec
+    from splash_studio.bake.settings import with_settings
 
     size, plate_size, n = (320, 220), (220, 120), 4
     rng = np.random.default_rng(3)
@@ -178,9 +178,13 @@ def test_overlay_is_bundled_next_to_the_video(monkeypatch, tmp_path):
         assert f"--add-data={file}{os.pathsep}assets/splashvid" in commands[0]
 
 
-def test_splash_files_prefer_the_project(monkeypatch, tmp_path):
-    monkeypatch.setattr(AUTOBUILD, "SPLASH_VIDEO_DIR", tmp_path)
-    video = tmp_path / AUTOBUILD.SPLASH_VIDEO_NAME
-    assert AUTOBUILD.splash_files() == [video, tmp_path / AUTOBUILD.SPLASH_TRACKING_NAME]
-    (tmp_path / AUTOBUILD.SPLASH_PROJECT_NAME).write_text("{}")
-    assert AUTOBUILD.splash_files() == [video, tmp_path / AUTOBUILD.SPLASH_PROJECT_NAME]
+def test_video_and_project_come_with_assets(monkeypatch, tmp_path, capsys):
+    """Video und Projekt liegen in assets/splashvid; der Ordner assets kommt ganz in die EXE."""
+    assert AUTOBUILD.ASSET_PATHS["assets"] == "assets"
+    assert AUTOBUILD.SPLASH_VIDEO_DIR.parts[-2:] == ("assets", "splashvid")
+    commands = []
+    monkeypatch.setattr(AUTOBUILD.subprocess, "run", lambda cmd, check: commands.append(cmd))
+    monkeypatch.setattr(AUTOBUILD, "SPLASH_VIDEO_DIR", tmp_path)            # fehlt hier
+    AUTOBUILD.build_pyinstaller("Test")
+    assert not any(AUTOBUILD.SPLASH_VIDEO_NAME in part for part in commands[0])  # nicht doppelt
+    assert "Splash-Datei fehlt" in capsys.readouterr().out
