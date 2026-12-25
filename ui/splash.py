@@ -24,13 +24,13 @@ from core.build_info import BuildInfo
 from core.config import AppConfig
 from core.paths import PROJECT_DIR, resource_path
 
-SPLASH_VIDEO_NAME = "splash_ChristinaRicci.webp"
+SPLASH_VIDEO_NAME = "splash_AlysonHannigan.webp"
 # Neben dem Video liegt das Splash-Projekt: Fläche im Video (der Laufzeit-Text
 # folgt ihr), Schrift und Look für das Overlay. Bearbeitet im Splash Studio
-# (SplashScreenStudio: splash-studio assets\splashvid\splash_ChristinaRicci.webp).
-SPLASH_PROJECT_NAME = "splash_ChristinaRicci.splash.json"
+# (SplashScreenStudio: splash-studio assets\splashvid\splash_AlysonHannigan.webp).
+SPLASH_PROJECT_NAME = "splash_AlysonHannigan.splash.json"
 # Ältere Tracking-Datei (ein Punkt statt der Fläche); gilt nur ohne Projekt.
-SPLASH_TRACKING_NAME = "splash_ChristinaRicci.track.json"
+SPLASH_TRACKING_NAME = "splash_AlysonHannigan.track.json"
 
 # Ordner des Videos, relativ zum Programm – im Quellcode wie in der EXE
 BUNDLED_VIDEO_DIR = "assets/splashvid"

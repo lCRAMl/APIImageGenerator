@@ -58,8 +58,8 @@ pip install -e ..\SplashScreenPython              # qt_splash: Splash-Screen
 pip install -e ..\SplashScreenStudio --no-deps    # nur für AUTOBUILD: Splash-Text ins Video rechnen
 ```
 
-Das Splash-Video `assets\splashvid\splash_ChristinaRicci.webp` und das
-Splash-Projekt daneben (`splash_ChristinaRicci.splash.json`) liegen im
+Das Splash-Video `assets\splashvid\splash_AlysonHannigan.webp` und das
+Splash-Projekt daneben (`splash_AlysonHannigan.splash.json`) liegen im
 Programm, sind aber zu groß für git: In einem frischen Checkout dorthin
 kopieren. Welches Video, steht in `ui/splash.py`.
 
@@ -68,7 +68,7 @@ Text darauf aussieht (Schrift, Gravur, Licht). Hergestellt und bearbeitet wird
 es mit [SplashScreenStudio](https://github.com/lCRAMl/SplashScreenStudio):
 
 ```
-splash-studio assets\splashvid\splash_ChristinaRicci.webp
+splash-studio assets\splashvid\splash_AlysonHannigan.webp
 ```
 
 Beim Start aus dem Quellcode zeichnet der Splash den Text zur Laufzeit; er
