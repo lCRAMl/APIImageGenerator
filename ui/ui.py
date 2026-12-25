@@ -51,11 +51,11 @@ FINISHING_TEXT = "Finishing …"
 # Auswahlfelder stehen bei 0.5, also 128 — der Rahmen hier ist blasser.
 PARAM_FRAME_ALPHA = 77
 
-# Referenzbild-Miniaturen: so viele Plätze sind zu sehen ...
+# Referenzbild-Miniaturen: so viele Plätze sind höchstens auf einmal zu sehen ...
 REFERENCE_SLOTS = 6
 # ... und so viele gibt es insgesamt: die größte Höchstzahl aller Modelle.
-# Sind 5 belegt, wird die Leiste scrollbar bis zur Höchstzahl des gewählten
-# Modells (ReferenceStrip in qt_controls_pyrs).
+# Die Leiste zeigt davon so viele, wie das gewählte Modell annimmt
+# (ReferenceStrip in qt_controls_pyrs).
 MAX_REFERENCE_IMAGES = max(spec.max_images for spec in MODELS)
 
 
@@ -199,8 +199,8 @@ class MainWindow(QWidget):
         # Die Karten brauchen Index und Hoster, deshalb entstehen sie hier. Sie
         # liegen in einer scrollbaren Leiste in der leeren Reihe thumb_row: zu
         # sehen sind REFERENCE_SLOTS, die erste bündig mit dem linken, die
-        # sechste mit dem rechten Rand des Generate-Knopfes. Sind 5 belegt,
-        # lässt sich die Leiste bis zur Höchstzahl des Modells weiterscrollen.
+        # sechste mit dem rechten Rand des Generate-Knopfes. Nimmt das Modell
+        # mehr Bilder an, lässt sich die Leiste weiterscrollen.
         self.reference_strip = ReferenceStrip(visible_count=REFERENCE_SLOTS)
         self.thumb_row.addWidget(self.reference_strip)
         self.reference_cards: list[ReferenceCard] = []
@@ -305,8 +305,8 @@ class MainWindow(QWidget):
             label = "" if isinstance(widget, QCheckBox) else param.label
             self.param_layout.addRow(label, widget)
 
-        # Bis zur Höchstzahl des Modells lässt sich die Leiste erweitern;
-        # Miniaturen dahinter sperrt sie (ihre Bilder bleiben).
+        # So viele Plätze, wie das Modell Bilder annimmt. Leere dahinter
+        # blendet die Leiste aus, belegte sperrt sie (ihre Bilder bleiben).
         self.reference_strip.set_available(spec.max_images)
 
     @staticmethod

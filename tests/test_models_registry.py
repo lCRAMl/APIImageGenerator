@@ -6,6 +6,19 @@ def default_values(spec):
     return {param.name: param.default for param in spec.params}
 
 
+def test_defaults_are_valid_options():
+    for spec in MODELS:
+        for param in spec.params:
+            if param.kind == "enum":
+                assert param.default in param.options, (spec.display_name, param.name)
+                assert len(param.options) == len(set(param.options)), (spec.display_name, param.name)
+
+
+def test_api_models_are_unique():
+    names = [spec.api_model for spec in MODELS]
+    assert len(names) == len(set(names))
+
+
 def test_display_names_are_unique():
     names = [spec.display_name for spec in MODELS]
     assert len(names) == len(set(names))

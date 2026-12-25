@@ -5,10 +5,10 @@ erzeugt. Prompt und Referenzbilder (per ImgBB oder imgdb.io hochgeladen) gehen a
 das gewählte Modell; das Ergebnis wird im gewählten Archivordner gespeichert,
 auf Wunsch ohne C2PA-Metadaten.
 
-Zu sehen sind sechs Plätze für Referenzbilder. Sind fünf belegt, lässt sich die
-Leiste bis zur Höchstzahl des gewählten Modells weiterscrollen (bis zu 16):
-eine Miniatur anklicken und ziehen, Mausrad, oder ein Klick auf das Dreieck am
-Rand, das im Lichtkegel des Mauszeigers erscheint.
+Für Referenzbilder gibt es so viele Plätze, wie das gewählte Modell annimmt (1
+bis 16). Sechs sind auf einmal zu sehen; bei mehr lässt sich die Leiste scrollen:
+eine Miniatur anklicken und ziehen, Mausrad, oder ein Klick auf das Dreieck, das
+am Rand unter der Maus erscheint (zwei Miniaturen je Klick).
 
 ## Projektstruktur
 
@@ -137,7 +137,7 @@ Der Designer aus PySide6 bearbeitet die Datei; geladen wird sie von PyQt6.
   `ImagePreview` ist als schlichtes QWidget eingetragen: Text, Bild und
   Warte-Symbol setzt `ui.py`.
 - Im Code entstehen weiterhin: das schwebende Prompt-Feld (über `prompt_slot`),
-  die Statuszeile (über `status_slot`) und die sechs Referenzkarten (in der
+  die Statuszeile (über `status_slot`) und die Referenzkarten (in der
   leeren Reihe `thumb_row`), weil sie Angaben brauchen, die der Designer nicht
   kennt. Ebenso alles, was aus `config.ini` kommt (Haken, Autoretry-Text).
 - Die Ränder 16 links/rechts von `param_row` und `thumb_row` entsprechen

@@ -371,7 +371,7 @@ def test_generation_needs_imgbb_key_only_for_imgbb(qtbot, tmp_path):
 
 
 # ----------------------------------------------------------------------
-# Leiste der Referenzbilder: 6 sichtbar, scrollbar bis zur Höchstzahl des Modells
+# Leiste der Referenzbilder: höchstens 6 sichtbar, so viele Plätze wie das Modell annimmt
 # ----------------------------------------------------------------------
 
 def test_reference_strip_shows_six_and_holds_the_largest_model_limit(window):
@@ -382,10 +382,16 @@ def test_reference_strip_shows_six_and_holds_the_largest_model_limit(window):
     assert len(window.reference_cards) == MAX_REFERENCE_IMAGES
     assert len(window.reference_urls) == MAX_REFERENCE_IMAGES
     assert window.reference_strip.visible_count() == 6
-    assert window.reference_strip.shown_count() == 6          # leer: nicht erweitert
 
 
-def test_five_reference_images_extend_to_the_model_limit(window, tmp_path, monkeypatch):
+def test_reference_strip_has_exactly_the_slots_of_the_model(window):
+    for spec in MODELS:
+        window.model_dropdown.setCurrentText(spec.display_name)
+        assert window.reference_strip.shown_count() == spec.max_images, spec.display_name
+        assert (window.reference_strip.max_offset() > 0) == (spec.max_images > 6)
+
+
+def test_filled_slots_beyond_the_limit_stay_visible_but_locked(window, tmp_path, monkeypatch):
     from PyQt6.QtGui import QColor, QImage
 
     from ui.controls import ReferenceCard
@@ -397,7 +403,8 @@ def test_five_reference_images_extend_to_the_model_limit(window, tmp_path, monke
     image.save(str(picture))
 
     window.model_dropdown.setCurrentText("Seedream 5.5 - Image to Image")     # 10 Referenzbilder
-    for card in window.reference_cards[:5]:
-        card.set_image(str(picture))
-    assert window.reference_strip.shown_count() == 10
-    assert window.reference_strip.max_offset() > 0
+    window.reference_cards[8].set_image(str(picture))
+    window.model_dropdown.setCurrentText("Qwen3 - Image to Image")            # 3 Referenzbilder
+    shown = [i for i, card in enumerate(window.reference_cards) if not card.isHidden()]
+    assert shown == [0, 1, 2, 8]
+    assert not window.reference_cards[8].isEnabled()
