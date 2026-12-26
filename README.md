@@ -7,10 +7,11 @@ auf Wunsch ohne C2PA-Metadaten.
 
 Für Referenzbilder gibt es so viele Plätze, wie das gewählte Modell annimmt (1
 bis 16). Sechs sind auf einmal zu sehen; bei mehr lässt sich die Leiste scrollen:
-eine Miniatur anklicken und ziehen, Mausrad, oder ein Klick auf das Dreieck, das
-am Rand unter der Maus erscheint (zwei Miniaturen je Klick).
+eine Miniatur anklicken und ziehen, Mausrad, oder ein Klick auf das Dreieck
+am Rand (zwei Miniaturen je Klick).
 
-Ein Klick auf eine Leiste mit Pfeil im Prompt-Feld vergrößert es über das ganze
+Ein Klick auf eine Leiste mit Pfeil im Prompt-Feld oder ein Doppelklick
+hinein vergrößert es über das ganze
 Fenster; ein zweiter Klick oder Esc macht es wieder klein, der Text bleibt. Alt
 oder Strg + Mausrad ändert die Schriftgröße, für klein und groß getrennt; Strg+0
 stellt den Standard wieder her. Vergrößert öffnet Strg+F eine Suche (Enter weiter,

@@ -129,7 +129,7 @@ class FolderDropdown(Dropdown):
 class PromptBox(HaloPromptBox):
     """Das Prompt-Feld über den Einstellungen.
 
-    Ein Klick auf eine der Leisten mit Pfeil fährt es über das ganze Fenster
+    Ein Klick auf eine der Leisten mit Pfeil oder ein Doppelklick fährt es über das ganze Fenster
     aus, mit größerer Schrift; ein zweiter Klick oder Escape fährt es wieder
     ein. Alt oder Strg + Mausrad ändert die Schriftgröße, Strg+0 stellt sie
     zurück.
