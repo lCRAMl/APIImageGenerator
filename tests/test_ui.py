@@ -408,3 +408,34 @@ def test_filled_slots_beyond_the_limit_stay_visible_but_locked(window, tmp_path,
     shown = [i for i, card in enumerate(window.reference_cards) if not card.isHidden()]
     assert shown == [0, 1, 2, 8]
     assert not window.reference_cards[8].isEnabled()
+
+
+# ----------------------------------------------------------------------
+# Prompt-Feld: über das ganze Fenster, Schriftgröße in der config.ini
+# ----------------------------------------------------------------------
+
+def test_expanded_prompt_covers_the_window_and_hides_the_status(qtbot, window):
+    window.show()
+    qtbot.waitExposed(window)
+    window.prompt.expand()
+    qtbot.waitUntil(lambda: window.prompt.geometry() == window.rect(), timeout=2000)
+    window.status.setText("Meldung im Hintergrund")
+    assert not window.status.isVisible()
+
+    window.prompt.collapse()
+    qtbot.waitUntil(window.status.isVisible, timeout=2000)
+    assert window.status.text() == "Meldung im Hintergrund"
+
+
+def test_prompt_font_sizes_are_saved_and_restored(qtbot, window, config):
+    window.prompt.font_size_changed.emit(False, 11)
+    window.prompt.font_size_changed.emit(True, 20)
+    window.close()                      # speichert sofort, ohne die Wartezeit
+    saved = AppConfig(config.config_path)
+    assert (saved.prompt_font_size_pt, saved.prompt_font_size_expanded_pt) == (11, 20)
+
+    again = MainWindow(saved, BUILD_INFO)
+    qtbot.addWidget(again)
+    assert again.prompt.font_size(expanded=False) == 11
+    assert again.prompt.font_size(expanded=True) == 20
+    again.credits_worker and again.credits_worker.wait()

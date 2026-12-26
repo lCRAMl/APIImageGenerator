@@ -10,6 +10,12 @@ bis 16). Sechs sind auf einmal zu sehen; bei mehr lässt sich die Leiste scrolle
 eine Miniatur anklicken und ziehen, Mausrad, oder ein Klick auf das Dreieck, das
 am Rand unter der Maus erscheint (zwei Miniaturen je Klick).
 
+Ein Klick auf eine Leiste mit Pfeil im Prompt-Feld vergrößert es über das ganze
+Fenster; ein zweiter Klick oder Esc macht es wieder klein, der Text bleibt. Alt
+oder Strg + Mausrad ändert die Schriftgröße, für klein und groß getrennt; Strg+0
+stellt den Standard wieder her. Vergrößert öffnet Strg+F eine Suche (Enter weiter,
+Umschalt+Enter zurück); Esc schließt dann erst die Suche, danach das Feld.
+
 ## Projektstruktur
 
 ```
@@ -90,6 +96,7 @@ deshalb nicht im Repository.
 | `[URLs]`     | `generate_url`, `status_url`, `credits_url`, `callback_url` | Endpunkte der API                               |
 |              | `imgbb_upload_url`, `imgdb_upload_url`                 | Upload-Adressen für die Referenzbilder (ImgBB, imgdb.io) |
 | `[Options]`  | `remove_c2pa_data`, `auto_retry`, `retry_delay_s`, `max_retries` | Schalter und Autoretry                     |
+|              | `prompt_font_size_pt`, `prompt_font_size_expanded_pt`  | Schriftgröße im Prompt-Feld, klein und vergrößert (6 bis 48, 0 = Standard) |
 | `[Download]` | `download_attempts`, `download_timeout_s`              | Versuche und Zeitlimit je Download                   |
 | `[Upload]`   | `upload_timeout_s`                                     | Zeitlimit je Netzwerkschritt beim Hochladen der Referenzbilder (Standard 30 s) |
 |              | `upload_host`                                          | `imgbb` oder `imgdb`; umschaltbar per Rechtsklick auf eine Miniatur |

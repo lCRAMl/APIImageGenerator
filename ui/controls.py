@@ -129,9 +129,10 @@ class FolderDropdown(Dropdown):
 class PromptBox(HaloPromptBox):
     """Das Prompt-Feld über den Einstellungen.
 
-    Ein Klick auf den Doppelpfeil oben rechts fährt es über die Einstellungen
-    aus, bis an den Generate-Knopf; ein zweiter Klick oder Escape fährt es
-    wieder ein.
+    Ein Klick auf eine der Leisten mit Pfeil fährt es über das ganze Fenster
+    aus, mit größerer Schrift; ein zweiter Klick oder Escape fährt es wieder
+    ein. Alt oder Strg + Mausrad ändert die Schriftgröße, Strg+0 stellt sie
+    zurück.
     """
 
     # Der Rahmen steht genau über dem des GenerateAiButton: derselbe Rand,
@@ -143,6 +144,9 @@ class PromptBox(HaloPromptBox):
 
     # So lange dauert das Aus- und Einfahren (0 = ohne Bewegung).
     GROW_MS = 300
+
+    # Schriftgröße ausgefahren, solange in der config.ini 0 (Standard) steht.
+    LARGE_FONT_PT = 16
 
 
 class ImagePreview(HaloImageView):

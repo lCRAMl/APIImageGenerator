@@ -34,6 +34,9 @@ class AppConfig:
     DEFAULT_AUTO_RETRY: bool = False
     DEFAULT_RETRY_DELAY_S: int = 5
     DEFAULT_MAX_RETRIES: int = 3
+    # Schriftgröße im Prompt-Feld in pt, klein und ausgefahren; 0 = Standard.
+    DEFAULT_PROMPT_FONT_SIZE_PT: int = 0
+    DEFAULT_PROMPT_FONT_SIZE_EXPANDED_PT: int = 0
     DEFAULT_DOWNLOAD_ATTEMPTS: int = 3
     DEFAULT_DOWNLOAD_TIMEOUT_S: int = 60
     # Zeitlimit beim Hochladen der Referenzbilder, je Netzwerkschritt
@@ -94,6 +97,8 @@ class AppConfig:
         self.auto_retry: bool = self.DEFAULT_AUTO_RETRY
         self.retry_delay_s: int = self.DEFAULT_RETRY_DELAY_S
         self.max_retries: int = self.DEFAULT_MAX_RETRIES
+        self.prompt_font_size_pt: int = self.DEFAULT_PROMPT_FONT_SIZE_PT
+        self.prompt_font_size_expanded_pt: int = self.DEFAULT_PROMPT_FONT_SIZE_EXPANDED_PT
 
         self.download_attempts: int = self.DEFAULT_DOWNLOAD_ATTEMPTS
         self.download_timeout_s: int = self.DEFAULT_DOWNLOAD_TIMEOUT_S
@@ -164,6 +169,8 @@ class AppConfig:
                 "auto_retry":       str(self.auto_retry),
                 "retry_delay_s":    str(self.retry_delay_s),
                 "max_retries":      str(self.max_retries),
+                "prompt_font_size_pt":          str(self.prompt_font_size_pt),
+                "prompt_font_size_expanded_pt": str(self.prompt_font_size_expanded_pt),
             },
             self.SECTION_DOWNLOAD: {
                 "download_attempts":  str(self.download_attempts),
@@ -290,6 +297,14 @@ class AppConfig:
         self.max_retries = self._get_positive_int(
             self.SECTION_OPTIONS, "max_retries", self.DEFAULT_MAX_RETRIES
         )
+        # Alt/Strg + Mausrad im Prompt-Feld ändert diese Werte; 0 = Standard.
+        self.prompt_font_size_pt = self._get_int(
+            self.SECTION_OPTIONS, "prompt_font_size_pt", self.DEFAULT_PROMPT_FONT_SIZE_PT, 0
+        )
+        self.prompt_font_size_expanded_pt = self._get_int(
+            self.SECTION_OPTIONS, "prompt_font_size_expanded_pt",
+            self.DEFAULT_PROMPT_FONT_SIZE_EXPANDED_PT, 0
+        )
 
     def _parse_download(self) -> None:
         self.download_attempts = self._get_positive_int(
@@ -359,11 +374,15 @@ class AppConfig:
 
     def _get_positive_int(self, section: str, key: str, default: int) -> int:
         """Liest eine Ganzzahl >= 1; bei ungültigem Wert wird der Default verwendet."""
+        return self._get_int(section, key, default, 1)
+
+    def _get_int(self, section: str, key: str, default: int, minimum: int) -> int:
+        """Liest eine Ganzzahl >= minimum; bei ungültigem Wert wird der Default verwendet."""
         try:
             value = self.config.getint(section, key, fallback=default)
         except ValueError:
-            value = 0
-        if value < 1:
+            value = minimum - 1
+        if value < minimum:
             logger.warning(
                 "%s '%s' ist ungültig – Default %d wird verwendet.",
                 key, self.config.get(section, key, fallback=""), default,

@@ -47,6 +47,9 @@ MAIN_WINDOW_UI = "ui/main_window.ui"
 CANCEL_TEXT = "⊗ Cancel"
 FINISHING_TEXT = "Finishing …"
 
+# So lange nach der letzten Änderung der Schriftgröße wird sie gespeichert.
+SAVE_DELAY_MS = 500
+
 # Deckkraft des Rahmens um den Parameter-Bereich, 0 bis 255. Die
 # Auswahlfelder stehen bei 0.5, also 128 — der Rahmen hier ist blasser.
 PARAM_FRAME_ALPHA = 77
@@ -165,13 +168,22 @@ class MainWindow(QWidget):
 
         # ---------- Prompt ----------
         # In der .ui steht nur der Platzhalter prompt_slot; das Feld selbst
-        # schwebt darüber (wie die Statuszeile). Nur so kann es sich über die
-        # Einstellungen ausfahren, ohne sie zu verschieben.
+        # schwebt darüber (wie die Statuszeile). Nur so kann es sich über das
+        # Fenster ausfahren, ohne etwas zu verschieben.
         self.prompt = PromptBox(self.prompt_slot, self)
         self.prompt.setPlaceholderText("Prompt eingeben ...")
-        # Ausgefahren reicht das Feld bis an die Oberkante des Generate-Knopfes:
-        # die Einstellungen sind zugedeckt, der Knopf bleibt bedienbar.
-        self.prompt.set_expand_stop(self.generate_btn)
+        # Ausgefahren deckt das Feld das ganze Fenster zu; Escape fährt es ein.
+        self.prompt.set_expand_over(self)
+        self.prompt.expanded_changed.connect(self._on_prompt_expanded)
+        # Schriftgröße: Alt oder Strg + Mausrad, gemerkt in der config.ini.
+        # Gespeichert wird erst, wenn das Mausrad kurz stillsteht.
+        self.prompt.set_font_size(config.prompt_font_size_pt, expanded=False)
+        self.prompt.set_font_size(config.prompt_font_size_expanded_pt, expanded=True)
+        self.prompt.font_size_changed.connect(self._on_prompt_font_size_changed)
+        self._save_timer = QTimer(self)
+        self._save_timer.setSingleShot(True)
+        self._save_timer.setInterval(SAVE_DELAY_MS)
+        self._save_timer.timeout.connect(self._save_config)
 
         # ---------- Ordnerauswahl + Info-Knopf ----------
         self.info_btn.setBusyText("ℹ")
@@ -622,6 +634,28 @@ class MainWindow(QWidget):
         self.config.auto_retry = checked
         self._save_config()
 
+    def _on_prompt_font_size_changed(self, expanded: bool, size: int) -> None:
+        if expanded:
+            self.config.prompt_font_size_expanded_pt = size
+        else:
+            self.config.prompt_font_size_pt = size
+        self._save_timer.start()
+
+    def _on_prompt_expanded(self, expanded: bool) -> None:
+        """Blendet die Statuszeile aus, solange das Prompt-Feld das Fenster zudeckt.
+
+        Sie holt sich bei jeder Meldung nach vorne und läge sonst mitten im Feld.
+        Die letzte Meldung steht nach dem Einfahren wieder da.
+        """
+        if expanded:
+            self.status.hide()
+            return
+        QTimer.singleShot(self.prompt.GROW_MS, self._show_status_again)
+
+    def _show_status_again(self) -> None:
+        if not self.prompt.is_expanded():       # inzwischen wieder ausgefahren?
+            self.status.show()
+
     def _save_config(self) -> None:
         try:
             self.config.save()
@@ -746,6 +780,12 @@ class MainWindow(QWidget):
             show_in_explorer(self.last_image_path)
         except OSError as exc:
             self.status.setText(f"Explorer konnte nicht geöffnet werden: {exc}")
+
+    def closeEvent(self, event) -> None:
+        if self._save_timer.isActive():
+            self._save_timer.stop()
+            self._save_config()
+        super().closeEvent(event)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
